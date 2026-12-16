@@ -139,9 +139,11 @@ grpc:
 @GrpcClient("user-service")
 private UserServiceGrpc.UserServiceBlockingStub userStub;
 
-UserResponse user = userStub.getUser(
-    GetUserRequest.newBuilder().setId(1L).build()
-);
+public UserResponse loadUser(long id) {
+    return userStub
+        .withDeadlineAfter(2, TimeUnit.SECONDS) // всегда задавай deadline — иначе вызов может висеть вечно
+        .getUser(GetUserRequest.newBuilder().setId(id).build());
+}
 ```
 
 ---

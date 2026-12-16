@@ -165,9 +165,10 @@ JwtAuthenticationConverter jwtAuthConverter() {
     var converter = new JwtAuthenticationConverter();
     converter.setJwtGrantedAuthoritiesConverter(jwt -> {
         List<String> roles = jwt.getClaimAsStringList("roles");
+        if (roles == null) return List.of();               // claim может отсутствовать
         return roles.stream()
-            .map(r -> new SimpleGrantedAuthority("ROLE_" + r))
-            .toList();
+            .<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r))
+            .toList(); // нужен Collection<GrantedAuthority>, а не List<SimpleGrantedAuthority>
     });
     return converter;
 }

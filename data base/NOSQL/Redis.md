@@ -373,30 +373,30 @@ t=2: БД получает 500 одинаковых запросов → пер�
 ### Решение 1: Mutex Lock (распределённая блокировка)
 
 ```java
-public Product findById(Long id) {
+public Product findById(Long id) throws InterruptedException {
     String key = "product:" + id;
     String lockKey = "lock:product:" + id;
-    String cached = redis.opsForValue().get(key);
 
-    if (cached != null) return deserialize(cached);
+    for (int attempt = 0; attempt < 20; attempt++) {      // ограниченный retry, не рекурсия
+        String cached = redis.opsForValue().get(key);
+        if (cached != null) return deserialize(cached);
 
-    // Пытаемся получить блокировку — только один поток пойдёт в БД
-    Boolean locked = redis.opsForValue()
-        .setIfAbsent(lockKey, "1", Duration.ofSeconds(5)); // NX EX 5
+        // Пытаемся получить блокировку — только один поток пойдёт в БД
+        Boolean locked = redis.opsForValue()
+            .setIfAbsent(lockKey, "1", Duration.ofSeconds(5)); // NX EX 5
 
-    if (Boolean.TRUE.equals(locked)) {
-        try {
-            Product product = repository.findById(id).orElseThrow();
-            redis.opsForValue().set(key, serialize(product), TTL);
-            return product;
-        } finally {
-            redis.delete(lockKey); // снять блокировку
+        if (Boolean.TRUE.equals(locked)) {
+            try {
+                Product product = repository.findById(id).orElseThrow();
+                redis.opsForValue().set(key, serialize(product), TTL);
+                return product;
+            } finally {
+                redis.delete(lockKey); // упрощённо; безопасное снятие с проверкой владельца — см. Distributed Lock
+            }
         }
-    } else {
-        // Другой поток держит блокировку — немного ждём и повторяем
-        Thread.sleep(50);
-        return findById(id); // рекурсивный повтор
+        Thread.sleep(50); // другой поток уже грузит данные — ждём и перечитываем кэш
     }
+    return repository.findById(id).orElseThrow(); // fallback: не дождались — идём в БД сами
 }
 ```
 
@@ -544,9 +544,7 @@ public boolean isAllowed(String userId) {
 public boolean isAllowed(String userId, int limitPerMinute) {
     String key = "rate:sliding:" + userId;
     long now = System.currentTimeMillis();
-    long windowStart = now - 60_000; // 1 минута назад
-
-    // Lua скрипт для атомарности
+    // Lua скрипт для атомарности (окно считается внутри скрипта: now - window)
     String script = """
         local key = KEYS[1]
         local now = tonumber(ARGV[1])
@@ -557,7 +555,7 @@ public boolean isAllowed(String userId, int limitPerMinute) {
         local count = redis.call('ZCARD', key)                     -- текущее количество
         
         if count < limit then
-            redis.call('ZADD', key, now, now)                      -- добавить запрос
+            redis.call('ZADD', key, now, ARGV[4])                  -- member уникален: иначе 2 запроса в одну мс склеятся
             redis.call('EXPIRE', key, window / 1000 + 1)           -- TTL на ключ
             return 1  -- разрешить
         else
@@ -570,7 +568,8 @@ public boolean isAllowed(String userId, int limitPerMinute) {
         List.of(key),
         String.valueOf(now),
         String.valueOf(60_000),
-        String.valueOf(limitPerMinute)
+        String.valueOf(limitPerMinute),
+        UUID.randomUUID().toString()
     );
     return Long.valueOf(1L).equals(result);
 }
@@ -647,11 +646,13 @@ for (int i = 0; i < 1000; i++) {
 }
 
 // С pipeline: 1000 команд = 1 round-trip
-List<Object> results = redis.executePipelined(connection -> {
+List<Object> results = redis.executePipelined((RedisCallback<Object>) connection -> {
     for (int i = 0; i < 1000; i++) {
-        connection.set(("key:" + i).getBytes(), ("value:" + i).getBytes());
+        connection.stringCommands().set(
+            ("key:" + i).getBytes(StandardCharsets.UTF_8),
+            ("value:" + i).getBytes(StandardCharsets.UTF_8));
     }
-    return null;
+    return null; // результат pipeline вернёт executePipelined, а не callback
 });
 // Ускорение: 10-100x при большом количестве команд
 ```
@@ -668,13 +669,17 @@ DISCARD            # отменить
 ```
 
 ```java
-// Spring Redis транзакция
-redis.execute(connection -> {
-    connection.multi();
-    connection.set(key1, val1);
-    connection.set(key2, val2);
-    connection.exec();
-    return null;
+// Spring Redis транзакция — через SessionCallback,
+// чтобы MULTI, команды и EXEC шли по ОДНОМУ соединению
+List<Object> txResults = redis.execute(new SessionCallback<>() {
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object> execute(RedisOperations operations) {
+        operations.multi();
+        operations.opsForValue().set(key1, val1);
+        operations.opsForValue().set(key2, val2);
+        return operations.exec(); // null/пусто, если транзакция отменена (WATCH)
+    }
 });
 ```
 
@@ -841,6 +846,7 @@ public class RedisConfig {
 @Service
 @RequiredArgsConstructor
 public class UserService {
+    private final UserRepository userRepository;
 
     @Cacheable(value = "users", key = "#id")
     public User findById(Long id) {

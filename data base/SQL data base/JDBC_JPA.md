@@ -44,11 +44,14 @@ stmt.executeQuery("SELECT * FROM users WHERE email = '" + email + "'");
 ### ✅ PreparedStatement
 
 ```java
-PreparedStatement ps = conn.prepareStatement(
-    "SELECT * FROM users WHERE email = ? AND active = ?");
-ps.setString(1, email);
-ps.setBoolean(2, true);
-ResultSet rs = ps.executeQuery();
+try (PreparedStatement ps = conn.prepareStatement(
+        "SELECT id, email FROM users WHERE email = ? AND active = ?")) {
+    ps.setString(1, email);
+    ps.setBoolean(2, true);
+    try (ResultSet rs = ps.executeQuery()) { // ResultSet и Statement тоже нужно закрывать
+        // ...
+    }
+}
 ```
 
 **Преимущества:** параметры экранируются, precompile на сервере.
@@ -192,11 +195,11 @@ public class UserJdbcRepository {
         return jdbc.update("UPDATE users SET email = ? WHERE id = ?", email, id);
     }
 
-    public int[] batchInsert(List<User> users) {
-        return jdbc.batchUpdate(
+    public int[][] batchInsert(List<User> users) {
+        return jdbc.batchUpdate(               // int[батч][строка] — по батчам размера batchSize
             "INSERT INTO users (email) VALUES (?)",
             users,
-            users.size(),
+            500,                               // batchSize: не весь список одним батчем
             (ps, user) -> ps.setString(1, user.getEmail())
         );
     }
@@ -206,10 +209,12 @@ public class UserJdbcRepository {
 **NamedParameterJdbcTemplate:**
 
 ```java
+// Именованные параметры поддерживает только NamedParameterJdbcTemplate (не JdbcTemplate)
 MapSqlParameterSource params = new MapSqlParameterSource()
     .addValue("email", email)
     .addValue("active", true);
-jdbc.query("SELECT * FROM users WHERE email = :email AND active = :active", params, mapper);
+List<User> users = namedJdbc.query(
+    "SELECT id, email FROM users WHERE email = :email AND active = :active", params, mapper);
 ```
 
 ---

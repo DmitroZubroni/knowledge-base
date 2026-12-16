@@ -104,7 +104,9 @@ public class OrderController {
     @GetMapping("/{id}")
     public OrderDto get(
         @Parameter(description = "Order id") @PathVariable Long id
-    ) { }
+    ) {
+        return orderService.get(id);
+    }
 
     @Hidden  // не показывать в UI
     @GetMapping("/internal/debug")

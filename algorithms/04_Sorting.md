@@ -234,7 +234,8 @@ Arrays.sort(boxed, (a, b) -> Integer.compare(b, a)); // по убыванию
 ```
 
 > [!note] TimSort
-> Java использует **TimSort** для объектов — гибрид Merge Sort + Insertion Sort. O(n log n) worst case, стабильный, отлично работает на реальных данных с уже отсортированными участками.
+> Java использует **TimSort** для объектов (`Arrays.sort(Object[])`, `Collections.sort`, `List.sort`) — гибрид Merge Sort + Insertion Sort. O(n log n) worst case, стабильный, отлично работает на реальных данных с уже отсортированными участками.
+> Для примитивов (`int[]`, `long[]`…) — Dual-Pivot QuickSort: стабильность для примитивов не важна, а памяти он не требует.
 
 ---
 

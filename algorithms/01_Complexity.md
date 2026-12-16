@@ -125,12 +125,14 @@ while (lo <= hi) {
 | Коллекция | add | get | remove | contains |
 |-----------|-----|-----|--------|----------|
 | ArrayList | O(1)* | O(1) | O(n) | O(n) |
-| LinkedList | O(1) | O(n) | O(1) | O(n) |
+| LinkedList | O(1) | O(n) | O(1)** | O(n) |
 | HashMap | O(1) | O(1) | O(1) | O(1) |
 | TreeMap | O(log n) | O(log n) | O(log n) | O(log n) |
 | HashSet | O(1) | — | O(1) | O(1) |
 
-*амортизированная
+*амортизированная · **только по уже найденному узлу (итератор, removeFirst/Last); `remove(i)` и `remove(obj)` — O(n) на поиск
+
+HashMap/HashSet — O(1) в среднем; при множестве коллизий бакет превращается в дерево, и худший случай — O(log n).
 
 ---
 

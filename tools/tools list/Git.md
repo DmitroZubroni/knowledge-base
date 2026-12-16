@@ -12,7 +12,7 @@
 |Термин|Описание|
 |---|---|
 |**Репозиторий**|Хранилище (папка `.git`)|
-|**Коммит**|Снимок изменений + метаданные (ID, автор, дата, комментарий)|
+|**Коммит**|Снимок **всего** проекта на момент коммита (не diff) + метаданные (ID, автор, дата, комментарий, родитель)|
 |**Ветка**|Подвижный указатель на коммит|
 |**Слияние (merge)**|Перенос изменений из одной ветки в другую|
 |**Конфликт**|Ситуация, когда Git не может автоматически объединить изменения|
@@ -37,7 +37,7 @@
 
 ## Коммит – структура
 
-Коммиты образуют **односвязный список** (каждый знает предыдущий).
+Каждый коммит ссылается на родителя (у merge-коммита их два), поэтому история — **граф** (DAG). В простой линейной истории это выглядит как односвязный список.
 
 ```text
 [commit #1] ← [commit #2] ← [commit #3] (HEAD -> master)
@@ -104,13 +104,15 @@ git commit -m "осмысленное сообщение"
 
 ```bash
 git log          # полная история
-git log --oneline# сокращённо
+git log --oneline             # сокращённо
+git log --oneline --graph --all  # граф всех веток
 ```
 
 ### 6. Сравнение изменений
 
 ```bash
-git diff         # что изменилось, но ещё не в staged
+git diff           # что изменилось, но ещё не в staged
+git diff --staged  # что уже в staged и попадёт в коммит
 ```
 
 ---
@@ -131,6 +133,9 @@ git add .gitignore
 git commit -m "add gitignore"
 ```
 
+> [!warning] Уже отслеживаемые файлы .gitignore не скрывает
+> Если файл попал в репозиторий раньше, правило не сработает. Убрать из индекса, оставив на диске: `git rm --cached file` (папку — `git rm -r --cached .idea/`).
+
 ---
 
 ##  Работа с ветками
@@ -144,31 +149,33 @@ git branch -a
 ### Создать ветку
 
 ```bash
-git branc -M main
-```
-
-# на основе текущей
-git checkout -b new-branch
+# на основе текущей и сразу переключиться
+git switch -c new-branch           # старый вариант: git checkout -b new-branch
 # на основе конкретного коммита (хеш можно взять из git log)
-git checkout -b dev 6c44e53
+git switch -c dev 6c44e53
+# переименовать текущую ветку (например, master → main)
+git branch -M main
+```
 
 ### Переключиться на ветку
 
 ```bash
-git checkout master
+git switch master                  # или git checkout master
 ```
 
 ### Слияние ветки (merge)
 
 ```bash
-git checkout master
+git switch master
 git merge feature-branch
 ```
 
 ### Удалить ветку
 
 ```bash
-git branch -D feature-branch
+git branch -d feature-branch       # только если уже слита
+git branch -D feature-branch       # принудительно, даже неслитую
+git push origin --delete feature-branch   # удалить на сервере
 ```
 
 ---
@@ -203,7 +210,8 @@ git clone https://github.com/user/repo.git
 ### Забрать изменения
 
 ```bash
-git pull          # git fetch + git merge
+git fetch         # скачать изменения, ничего не меняя в рабочих ветках
+git pull          # git fetch + git merge (или rebase при pull.rebase=true)
 ```
 
 ### Отправить изменения
@@ -223,6 +231,21 @@ git push
 
 ---
 
+## Отмена изменений
+
+```bash
+git restore file.txt              # откатить правки в файле до последнего коммита
+git restore --staged file.txt     # убрать из staged (правки остаются)
+git commit --amend                # поправить последний коммит (если ещё не запушен)
+git revert <hash>                 # новый коммит, отменяющий старый — безопасно для общих веток
+git reset --soft HEAD~1           # отменить коммит, изменения остаются в staged
+git reset --hard HEAD~1           # ⚠️ отменить коммит и выбросить изменения
+git stash / git stash pop         # временно спрятать незакоммиченные правки
+```
+
+> [!warning] Не переписывай опубликованную историю
+> `reset`, `rebase`, `--amend` для уже запушенных коммитов ломают историю коллегам. Для общих веток — `git revert`. Rebase, cherry-pick, reflog и стратегии ветвления — [[20_Git]].
+
 ## 📋 Шпаргалка основных команд
 
 |Команда|Действие|
@@ -234,7 +257,7 @@ git push
 |`git log`|История коммитов|
 |`git diff`|Разница между изменениями|
 |`git branch -a`|Список веток|
-|`git checkout -b branch`|Создать и переключиться на новую ветку|
+|`git switch -c branch`|Создать и переключиться на новую ветку|
 |`git merge branch`|Слить ветку в текущую|
 |`git clone url`|Склонировать удалённый репозиторий|
 |`git pull`|Обновить локальную копию из удалённого|

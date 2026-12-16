@@ -25,7 +25,7 @@
 |---|--------|-----------|
 | Формат | SQL-first (`.sql`) | XML/YAML/JSON + SQL |
 | Простота | ✅ Минимум абстракций | Больше возможностей |
-| Откат | Undo (Teams) / compensating | rollback changesets |
+| Откат | Undo — только в платной редакции; обычно compensating-миграция | rollback changesets |
 | Когда Flyway | Spring Boot default, SQL-команда | Сложные conditional changes |
 
 ---
@@ -44,7 +44,7 @@ src/main/resources/db/migration/
 |---------|-----------|
 | `V{version}__{desc}.sql` | Версионная, один раз |
 | `R__{desc}.sql` | Repeatable — переприменяется при изменении checksum |
-| `U{version}__` | Undo (Flyway Teams) |
+| `U{version}__` | Undo (платная редакция Flyway) |
 
 > [!warning] Нельзя менять применённую миграцию
 > Flyway хранит checksum — изменение `V1` после deploy сломает migrate.
@@ -60,7 +60,7 @@ V2_1__add_index.sql   ← допустимо между V2 и V3
 V3__add_payments.sql
 ```
 
-**Семантика:** версии сравниваются лексикографически с учётом разделителей.
+**Семантика:** версия делится на числовые части по `_` / `.` и сравнивается по частям **как числа**: `V1_10` > `V1_9`, `V10` > `V9` (не как строки).
 
 ---
 
@@ -78,7 +78,7 @@ spring:
 
 ```gradle
 implementation 'org.flywaydb:flyway-core'
-// + flyway-database-postgresql для PG 15+
+// + flyway-database-postgresql — с Flyway 10 (Boot 3.3+) нужен для любой версии PostgreSQL
 ```
 
 > [!tip] Порядок старта
@@ -110,28 +110,44 @@ ALTER TABLE users ADD COLUMN phone VARCHAR(20);
 -- nullable OK для существующих строк
 ```
 
-**NOT NULL на существующей таблице (PostgreSQL):**
+**Новая NOT NULL колонка (PostgreSQL 11+):**
 
 ```sql
--- V4a — добавить nullable
-ALTER TABLE users ADD COLUMN tier VARCHAR(20);
-UPDATE users SET tier = 'FREE' WHERE tier IS NULL;
--- V4b — constraint
-ALTER TABLE users ALTER COLUMN tier SET NOT NULL;
+-- V4__add_tier_to_users.sql
+-- с константным DEFAULT это мгновенно: значение хранится в метаданных, таблица не переписывается
+ALTER TABLE users ADD COLUMN tier VARCHAR(20) NOT NULL DEFAULT 'FREE';
 ```
+
+**NOT NULL для существующей колонки на большой таблице (PostgreSQL 12+):**
+
+```sql
+-- V5__tier_not_null.sql
+-- 1. проверка без полного сканирования под блокировкой
+ALTER TABLE users ADD CONSTRAINT users_tier_not_null CHECK (tier IS NOT NULL) NOT VALID;
+-- 2. проверка существующих строк — без блокировки записи
+ALTER TABLE users VALIDATE CONSTRAINT users_tier_not_null;
+-- 3. SET NOT NULL видит валидный CHECK и не сканирует таблицу
+ALTER TABLE users ALTER COLUMN tier SET NOT NULL;
+ALTER TABLE users DROP CONSTRAINT users_tier_not_null;
+```
+
+Заполнять NULL-значения (`UPDATE`) на миллионах строк лучше пачками и отдельно от DDL.
 
 **Переименовать колонку (без downtime):**
 
-```
-V5__add_email_new.sql     → ADD email_new
-V6__copy_data.sql         → UPDATE ... SET email_new = email
-V7__drop_email_old.sql    → DROP email (после deploy кода)
+```text
+Схема expand → contract:
+V6__add_email_new.sql     → ADD email_new
+   deploy кода: пишет в обе колонки, читает старую
+V7__backfill_email.sql    → UPDATE ... SET email_new = email (пачками)
+   deploy кода: читает и пишет только email_new
+V8__drop_email.sql        → DROP email (когда старых версий приложения уже нет)
 ```
 
-> [!warning] ALTER COLUMN NOT NULL без DEFAULT на большой таблице PG
-> Полная блокировка таблицы — делать в несколько шагов.
+> [!warning] Блокировки DDL в PostgreSQL
+> Почти любой `ALTER TABLE` берёт ACCESS EXCLUSIVE lock. Если он ждёт долгую транзакцию, за ним в очередь встают **все** запросы к таблице. В миграции ставь `SET lock_timeout = '5s';` — лучше упасть и повторить, чем положить сервис.
 
-**Rollback:** compensating migration `V8__revert_v7.sql`, не править V7.
+**Rollback:** compensating migration `V9__revert_v8.sql`, не править V8.
 
 ---
 
@@ -165,7 +181,7 @@ class OrderRepositoryIT {
 1. Миграции — единственный способ менять prod-схему.
 2. `V{version}__{desc}.sql` — неизменяемые после apply.
 3. Flyway + `ddl-auto: validate` в Spring Boot.
-4. Большие ALTER на PG — поэтапно, без блокирующего NOT NULL сразу.
+4. Большие ALTER на PG — поэтапно (NOT VALID → VALIDATE), с `lock_timeout`.
 5. Testcontainers + Flyway = prod-like тесты.
 
 ```

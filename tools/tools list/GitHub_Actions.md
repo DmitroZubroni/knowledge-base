@@ -170,7 +170,7 @@ steps:
     cache: gradle   # кэш ~/.gradle/caches
 ```
 
-Или явно:
+Для Gradle есть и отдельный action `gradle/actions/setup-gradle@v4` — кэш умнее, плюс build scan. Или кэш вручную:
 
 ```yaml
 - uses: actions/cache@v4
@@ -188,6 +188,9 @@ steps:
 ```yaml
   docker:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # без этого GITHUB_TOKEN не сможет пушить в GHCR
     steps:
       - uses: actions/checkout@v4
 
@@ -202,7 +205,7 @@ steps:
         uses: docker/build-push-action@v6
         with:
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}   # имя в GHCR — только строчными буквами
 ```
 
 ---
@@ -223,18 +226,7 @@ docker build & push (main only)
 deploy to k8s / ECS (environment: production)
 ```
 
-**С Testcontainers в CI:**
-
-```yaml
-services:
-  docker:
-    image: docker:dind
-
-steps:
-  - run: ./gradlew test
-    env:
-      TESTCONTAINERS_RYUK_DISABLED: false
-```
+**С Testcontainers в CI:** на GitHub-hosted `ubuntu-latest` Docker уже установлен — Testcontainers работает без дополнительной настройки (`./gradlew test`). Отдельный `docker:dind` нужен только на self-hosted runner без Docker. На `macos-*` и `windows-*` runner'ах Linux-контейнеры не запускаются.
 
 ---
 
@@ -253,6 +245,10 @@ jobs:
 
 > [!tip] Principle of least privilege
 > `GITHUB_TOKEN` — минимальные permissions в workflow.
+
+> [!warning] Сторонние actions и чужие PR
+> - Сторонние actions закрепляй по **commit SHA** (`uses: org/action@<sha>`), а не по тегу: тег можно перевесить на вредоносный код
+> - `pull_request_target` выполняется с секретами репозитория — не делай в нём checkout и сборку кода из PR
 
 ---
 

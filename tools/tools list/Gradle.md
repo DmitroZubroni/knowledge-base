@@ -43,8 +43,8 @@ include(":core", ":api")
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "3.3.0"
-    id("io.spring.dependency-management") version "1.1.5"
+    id("org.springframework.boot") version "3.4.0"
+    id("io.spring.dependency-management") version "1.1.7"
 }
 
 group = "com.example"
@@ -90,7 +90,7 @@ tasks.test {
 
 ```kotlin
 dependencies {
-    implementation(platform("org.springframework.boot:spring-boot-dependencies:3.3.0"))
+    implementation(platform("org.springframework.boot:spring-boot-dependencies:3.4.0"))
     implementation("org.springframework.boot:spring-boot-starter-web")  // без версии
 }
 ```
@@ -99,7 +99,7 @@ dependencies {
 
 ```toml
 [versions]
-spring-boot = "3.3.0"
+spring-boot = "3.4.0"
 
 [libraries]
 spring-web = { module = "org.springframework.boot:spring-boot-starter-web" }
@@ -144,7 +144,7 @@ tasks.build {
 ## 🔹 Multi-module проект
 
 ```kotlin
-// :api/build.gradle.kts
+// api/build.gradle.kts
 dependencies {
     implementation(project(":core"))
 }
@@ -161,14 +161,14 @@ include(":core", ":api", ":service")
 
 ```properties
 # gradle/wrapper/gradle-wrapper.properties
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.14-bin.zip
 ```
 
 > [!tip] Зачем
 > Все разработчики и CI используют **одну** версию Gradle.
 
 ```bash
-./gradlew wrapper --gradle-version=8.9
+./gradlew wrapper --gradle-version=8.14
 ```
 
 ---
@@ -191,7 +191,7 @@ org.gradle.configuration-cache=true
 | `--parallel` | Параллельные модули |
 | `--build-cache` | Reuse outputs |
 | `daemon` | JVM остаётся живой (default on) |
-| configuration-cache | Кэш конфигурации (Gradle 8+) |
+| configuration-cache | Кэш фазы конфигурации (стабилен с Gradle 8.1; не все плагины совместимы) |
 
 ---
 

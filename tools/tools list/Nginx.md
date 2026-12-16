@@ -70,7 +70,8 @@ server {
 }
 
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    http2 on;                    # nginx 1.25.1+; раньше: listen 443 ssl http2
     server_name api.example.com;
 
     ssl_certificate     /etc/ssl/certs/api.crt;
@@ -78,6 +79,8 @@ server {
 
     location /api/ {
         proxy_pass http://spring_backend;
+        proxy_http_version 1.1;              # нужно для keepalive к upstream
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -119,7 +122,7 @@ location / {
 ```yaml
 server:
   forward-headers-strategy: framework
-  # или native при proxy_set_header X-Forwarded-*
+  # framework — ForwardedHeaderFilter Spring; native — средствами самого Tomcat/Jetty
 ```
 
 > [!tip] Зачем proxy
@@ -140,10 +143,10 @@ upstream backend {
 
 | Алгоритм | Когда |
 |----------|-------|
-| `round-robin` (default) | Равномерная нагрузка |
+| round robin (по умолчанию, директивы нет) | Равномерная нагрузка |
 | `least_conn` | Долгие соединения |
 | `ip_hash` | Sticky по IP клиента |
-| `hash $request_uri` | Sticky по URI |
+| `hash $request_uri consistent` | Один URI → один сервер (кэши); `consistent` — минимум перестановок при смене серверов |
 
 ---
 
@@ -181,17 +184,18 @@ server {
 | `burst=20` | Кратковременный всплеск |
 | `nodelay` | Не задерживать burst-запросы в очереди |
 
-**Ответ при превышении:** HTTP 503.
+**Ответ при превышении:** по умолчанию HTTP 503; правильнее `limit_req_status 429;`.
 
 ---
 
 ## 🔹 SSL termination
 
 ```nginx
-listen 443 ssl http2;
+listen 443 ssl;
+http2 on;
 ssl_protocols TLSv1.2 TLSv1.3;
-ssl_ciphers HIGH:!aNULL:!MD5;
-ssl_prefer_server_ciphers on;
+# набор шифров — из Mozilla SSL Configuration Generator (профиль intermediate)
+add_header Strict-Transport-Security "max-age=31536000" always;   # HSTS: только HTTPS
 
 # Let's Encrypt (certbot)
 # ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
@@ -246,7 +250,7 @@ Long-running запросы обрываются — увеличить для r
 upstream backend { server host:port; }
 proxy_pass http://backend;
 X-Forwarded-For / X-Forwarded-Proto
-ssl_certificate + listen 443 ssl
+ssl_certificate + listen 443 ssl + http2 on
 limit_req_zone + limit_req burst=
 gzip on; gzip_types application/json;
 client_max_body_size 20M;

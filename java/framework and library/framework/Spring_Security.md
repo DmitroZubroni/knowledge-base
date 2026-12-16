@@ -104,7 +104,8 @@ public class DbUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) {
         var user = userRepository.findByEmail(username)
             .orElseThrow(() -> new UsernameNotFoundException(username));
-        return User.builder()
+        // полное имя — чтобы не путать со своей сущностью User
+        return org.springframework.security.core.userdetails.User.builder()
             .username(user.getEmail())
             .password(user.getPasswordHash())
             .roles(user.getRole().name())
@@ -176,6 +177,9 @@ http.formLogin(form -> form
 ```
 
 ```java
+// ⚠️ Spring Boot автоматически регистрирует Filter-бины в servlet-цепочке → фильтр
+// сработает дважды. Отключи авто-регистрацию через FilterRegistrationBean.setEnabled(false)
+// или не делай фильтр @Component (создай через new в SecurityConfig).
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -242,18 +246,20 @@ http.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt
 
 ```java
 // HTTP
-.requestMatchers("/api/admin/**").hasRole("ADMIN")      // ROLE_ADMIN
-.requestMatchers("/api/reports/**").hasAuthority("report:read")
+http.authorizeHttpRequests(auth -> auth
+    .requestMatchers("/api/admin/**").hasRole("ADMIN")      // проверяет authority ROLE_ADMIN
+    .requestMatchers("/api/reports/**").hasAuthority("report:read")
+    .anyRequest().authenticated());
 
 // Method security
 @EnableMethodSecurity
 public class MethodSecurityConfig { }
 
 @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
-public UserDto getUser(@PathVariable Long userId) { }
+public UserDto getUser(@PathVariable Long userId) { /* ... */ }
 
 @PostAuthorize("returnObject.owner == authentication.name")
-public Document getDocument(Long id) { }
+public Document getDocument(Long id) { /* ... */ }
 
 @Secured("ROLE_MANAGER")
 public void approve() { }
@@ -316,8 +322,10 @@ http.sessionManagement(sm -> sm
 );
 
 // или для web
-.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-.maximumSessions(1)
+http.sessionManagement(sm -> sm
+    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+    .maximumSessions(1)          // не больше одной сессии на пользователя
+);
 ```
 
 | Policy | Поведение |

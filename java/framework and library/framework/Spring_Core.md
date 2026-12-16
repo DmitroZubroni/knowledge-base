@@ -181,7 +181,7 @@ public class CacheWarmer {
 ```java
 @Component
 @Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)
-public class RequestContextHolder { }
+public class RequestContext { }  // proxy нужен, чтобы инжектить request-бин в singleton
 ```
 
 > [!warning] Singleton → Prototype
@@ -242,15 +242,20 @@ public class StripeGateway implements PaymentGateway { }
 @Service
 public class PayPalGateway implements PaymentGateway { }
 
+// Вариант 1: без @Qualifier — возьмёт @Primary (Stripe)
 @Service
 public class CheckoutService {
     private final PaymentGateway gateway;
 
-    // без @Qualifier — возьмёт @Primary (Stripe)
     public CheckoutService(PaymentGateway gateway) { this.gateway = gateway; }
+}
 
-    // явный выбор
-    public CheckoutService(@Qualifier("payPalGateway") PaymentGateway gateway) {
+// Вариант 2: явный выбор по имени бина (имя по умолчанию — класс с маленькой буквы)
+@Service
+public class RefundService {
+    private final PaymentGateway gateway;
+
+    public RefundService(@Qualifier("payPalGateway") PaymentGateway gateway) {
         this.gateway = gateway;
     }
 }
@@ -323,15 +328,8 @@ java -jar app.jar --spring.profiles.active=prod
 ## 🔹 Events
 
 ```java
-// событие
-public class OrderCreatedEvent extends ApplicationEvent {
-    private final Long orderId;
-    public OrderCreatedEvent(Object source, Long orderId) {
-        super(source);
-        this.orderId = orderId;
-    }
-    public Long getOrderId() { return orderId; }
-}
+// событие — с Spring 4.2 любой объект, наследовать ApplicationEvent не обязательно
+public record OrderCreatedEvent(Long orderId) { }
 
 // публикация
 @Service
@@ -341,7 +339,7 @@ public class OrderService {
 
     public void createOrder(Order order) {
         // ...
-        publisher.publishEvent(new OrderCreatedEvent(this, order.getId()));
+        publisher.publishEvent(new OrderCreatedEvent(order.getId()));
     }
 }
 
@@ -470,7 +468,8 @@ public interface BeanFactoryPostProcessor {
 - `ConfigurationClassPostProcessor` — обрабатывает `@Configuration`, `@Bean`, `@ComponentScan`
 
 ```java
-// Свой BeanFactoryPostProcessor — заменить scope всех бинов на prototype
+// Свой BeanFactoryPostProcessor — пример: заменить scope всех бинов на prototype
+// (только демонстрация — в реальном приложении это сломает инфраструктурные бины)
 @Component
 public class PrototypeScopePostProcessor implements BeanFactoryPostProcessor {
 

@@ -35,12 +35,18 @@ public class User {
     private String email;
 }
 
-@NoArgsConstructor
-@AllArgsConstructor
-@RequiredArgsConstructor
+@RequiredArgsConstructor          // конструктор для final и @NonNull полей
 public class OrderService {
     private final OrderRepository repository;  // final → в конструктор
 }
+
+@NoArgsConstructor                // public Point() {}
+@AllArgsConstructor               // public Point(int x, int y)
+public class Point {
+    private int x;
+    private int y;
+}
+// ⚠️ @NoArgsConstructor + final-поле → ошибка компиляции (или force = true → поля = 0/null)
 
 @Data  // @Getter + @Setter + @ToString + @EqualsAndHashCode + @RequiredArgsConstructor
 public class OrderDto {
@@ -60,15 +66,15 @@ public class Money {
     String currency;
 }
 
-@Builder
+@Builder(toBuilder = true)        // toBuilder() генерируется только с этим флагом
 @Getter
 public class Order {
     private final Long id;
     @Builder.Default
     private final int quantity = 1;
 
-    public static Order copy(Order o) {
-        return o.toBuilder().build();
+    public Order withQuantity(int q) {
+        return toBuilder().quantity(q).build();  // копия с изменённым полем
     }
 }
 ```
@@ -86,15 +92,17 @@ public class PaymentService {
     }
 }
 
-@Cleanup("close")
-InputStream in = new FileInputStream("file.txt");  // auto-close
-
-@SneakyThrows
-void readFile() {
-    Files.readString(Path.of("x"));  // checked exception без throws
+void copy() throws IOException {
+    @Cleanup InputStream in = new FileInputStream("file.txt");  // close() в конце метода
+    // ...но обычно лучше try-with-resources
 }
 
-public void setEmail(@NonNull String email) { }
+@SneakyThrows
+String readFile() {
+    return Files.readString(Path.of("x"));  // checked exception без throws (использовать осторожно)
+}
+
+public void setEmail(@NonNull String email) { /* Lombok добавит проверку → NullPointerException */ }
 ```
 
 ---

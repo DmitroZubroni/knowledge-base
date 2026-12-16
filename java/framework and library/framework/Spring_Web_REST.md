@@ -55,20 +55,20 @@ public class UserController { }
 public class OrderController {
 
     @GetMapping("/{id}")
-    public OrderDto get(@PathVariable Long id) { }
+    public OrderDto get(@PathVariable Long id) { /* ... */ }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<OrderDto> create(@RequestBody @Valid OrderRequest req) { }
+    public ResponseEntity<OrderDto> create(@RequestBody @Valid OrderRequest req) { /* ... */ }
 
     @PutMapping("/{id}")
-  public OrderDto update(@PathVariable Long id, @RequestBody OrderRequest req) { }
+    public OrderDto update(@PathVariable Long id, @RequestBody @Valid OrderRequest req) { /* ... */ }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { }
+    public void delete(@PathVariable Long id) { /* ... */ }
 
     @PatchMapping("/{id}")
-    public OrderDto patch(@PathVariable Long id, @RequestBody Map<String, Object> patch) { }
+    public OrderDto patch(@PathVariable Long id, @RequestBody Map<String, Object> patch) { /* ... */ }
 }
 ```
 
@@ -90,19 +90,19 @@ public List<Product> search(
     @RequestParam String q,
     @RequestParam(defaultValue = "0") int page,
     @RequestParam(required = false) String category
-) { }
+) { /* ... */ }
 
 @GetMapping("/{id}")
-public Product get(@PathVariable("id") Long productId) { }
+public Product get(@PathVariable("id") Long productId) { /* ... */ }
 
 @PostMapping
-public Order create(@RequestBody @Valid OrderRequest body) { }
+public Order create(@RequestBody @Valid OrderRequest body) { /* ... */ }
 
 @GetMapping("/me")
 public User me(
     @RequestHeader("Authorization") String auth,
     @CookieValue(name = "session_id", required = false) String sessionId
-) { }
+) { /* ... */ }
 ```
 
 | Аннотация | Источник |
@@ -136,8 +136,8 @@ public ResponseEntity<OrderDto> create(@Valid @RequestBody OrderRequest req) {
     return ResponseEntity.created(location).body(created);
 }
 
-// builder
-return ResponseEntity
+// builder — полный контроль над статусом и заголовками
+ResponseEntity<ErrorBody> conflict = ResponseEntity
     .status(HttpStatus.CONFLICT)
     .header("X-Error-Code", "DUPLICATE")
     .body(errorBody);
@@ -159,10 +159,12 @@ public record OrderRequest(
 ) {}
 
 @PostMapping
-public OrderDto create(@Valid @RequestBody OrderRequest req) { }
+public OrderDto create(@Valid @RequestBody OrderRequest req) { /* ... */ }
 
+// Группы: проверяются ТОЛЬКО ограничения с groups = Create.class
+// (у OrderRequest выше групп нет → такая валидация ничего не проверит)
 @PostMapping("/group")
-public void validateGroup(@Validated(Create.class) @RequestBody OrderRequest req) { }
+public void validateGroup(@Validated(Create.class) @RequestBody OrderRequest req) { /* ... */ }
 ```
 
 ```java
@@ -171,7 +173,7 @@ public ResponseEntity<?> create(@Valid @RequestBody OrderRequest req, BindingRes
     if (br.hasErrors()) {
         return ResponseEntity.badRequest().body(br.getAllErrors());
     }
-    // ...
+    return ResponseEntity.ok(orderService.create(req));
 }
 ```
 
@@ -192,8 +194,10 @@ public ResponseEntity<?> create(@Valid @RequestBody OrderRequest req, BindingRes
 ## 🔹 Exception Handling
 
 ```java
-@ResponseStatus(HttpStatus.NOT_FOUND)
-public class OrderNotFoundException extends RuntimeException { }
+@ResponseStatus(HttpStatus.NOT_FOUND)  // используется, если нет @ExceptionHandler
+public class OrderNotFoundException extends RuntimeException {
+    public OrderNotFoundException(Long id) { super("Order not found: " + id); }
+}
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -206,7 +210,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        problem.setProperty("errors", ex.getBindingResult().getFieldErrors());
+        Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
+            .collect(Collectors.toMap(
+                FieldError::getField,
+                fe -> Objects.requireNonNullElse(fe.getDefaultMessage(), "invalid"),
+                (a, b) -> a));                     // несколько ошибок на поле — берём первую
+        problem.setProperty("errors", errors);     // {"quantity": "must be <= 100", ...}
         return problem;
     }
 }
@@ -245,7 +254,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
                                     FilterChain chain) throws ServletException, IOException {
         MDC.put("requestId", UUID.randomUUID().toString());
         try { chain.doFilter(req, res); }
-        finally { MDC.clear(); }
+        finally { MDC.remove("requestId"); } // поток вернётся в пул — чистим за собой
     }
 }
 
@@ -257,6 +266,7 @@ public class TimingInterceptor implements HandlerInterceptor {
         return true;
     }
 }
+// Interceptor нужно зарегистрировать: WebMvcConfigurer.addInterceptors(registry -> registry.addInterceptor(...))
 ```
 
 > [!note] Security filters
@@ -268,10 +278,10 @@ public class TimingInterceptor implements HandlerInterceptor {
 
 ```java
 @GetMapping(value = "/report", produces = { MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE })
-public Report getReport() { }
+public Report getReport() { /* ... */ }  // XML требует jackson-dataformat-xml в classpath
 
 @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-public void upload(@RequestBody Report report) { }
+public void upload(@RequestBody Report report) { /* ... */ }
 ```
 
 Клиент влияет через `Accept` / `Content-Type` header. По умолчанию REST → JSON (Jackson).
@@ -320,8 +330,11 @@ Flux<Order> orders = apiClient.get().uri("/orders").retrieve().bodyToFlux(Order.
 
 ```java
 @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-public String upload(@RequestParam("file") MultipartFile file) {
-    file.transferTo(Path.of("/tmp", file.getOriginalFilename()));
+public String upload(@RequestParam("file") MultipartFile file) throws IOException {
+    // ❌ Path.of("/tmp", file.getOriginalFilename()) — имя задаёт клиент: "../../etc/x" → path traversal
+    String ext = StringUtils.getFilenameExtension(file.getOriginalFilename());
+    Path target = uploadDir.resolve(UUID.randomUUID() + (ext != null ? "." + ext : ""));
+    file.transferTo(target);
     return "ok";
 }
 ```
@@ -338,7 +351,7 @@ spring.servlet.multipart.max-request-size: 15MB
 ```java
 @CrossOrigin(origins = "https://frontend.example.com", maxAge = 3600)
 @GetMapping("/public")
-public List<Item> list() { }
+public List<Item> list() { /* ... */ }
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {

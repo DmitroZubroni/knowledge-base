@@ -134,8 +134,8 @@ List<Order> findWithItems(@Param("status") OrderStatus status);
 @EntityGraph(attributePaths = {"items"})
 List<Order> findByStatus(OrderStatus status);
 
-// batch fetching (application.yml)
-spring.jpa.properties.hibernate.default_batch_fetch_size: 16
+// batch fetching — в application.yml:
+// spring.jpa.properties.hibernate.default_batch_fetch_size: 16
 ```
 
 ---
@@ -298,6 +298,7 @@ public class Customer {
 public class OrderId implements Serializable {
     private Long customerId;
     private Long orderSeq;
+    // + обязательны equals()/hashCode() по обоим полям (или сделай OrderId record-ом)
 }
 
 @Entity
@@ -405,7 +406,7 @@ public void example() {
 public void batchProcess(List<Long> ids) {
     for (int i = 0; i < ids.size(); i++) {
         process(entityRepo.findById(ids.get(i)).orElseThrow());
-        if (i % 100 == 0) {
+        if ((i + 1) % 100 == 0) {   // i % 100 сработал бы уже на первой записи
             entityManager.flush();  // сбросить изменения в БД
             entityManager.clear();  // очистить L1 кэш
         }
@@ -483,15 +484,17 @@ Hibernate автоматически инвалидирует L2 при `save()`
 @Autowired
 private EntityManagerFactory emf;
 
-public void evictCache(Class<?> entityClass) {
-    emf.getCache().evict(entityClass);       // конкретная сущность
-    emf.getCache().evictAll();               // весь L2 кэш
+public void evictCache(Class<?> entityClass, Object id) {
     emf.getCache().evict(entityClass, id);   // один объект по ID
+    emf.getCache().evict(entityClass);       // все объекты сущности
+    emf.getCache().evictAll();               // весь L2 кэш
 }
 
 // Или через Hibernate SessionFactory
-SessionFactory sf = emf.unwrap(SessionFactory.class);
-sf.getCache().evictEntityData(Country.class);
+public void evictCountries() {
+    SessionFactory sf = emf.unwrap(SessionFactory.class);
+    sf.getCache().evictEntityData(Country.class);
+}
 ```
 
 ---

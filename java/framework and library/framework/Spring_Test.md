@@ -107,7 +107,7 @@ class ApiIntegrationTest {
 class OrderControllerTest {
 
     @Autowired MockMvc mvc;
-    @MockBean OrderService orderService;
+    @MockitoBean OrderService orderService;  // @MockBean — deprecated с Spring Boot 3.4
 
     @Test
     void returnsOrder() throws Exception {
@@ -158,10 +158,10 @@ class FullStackMvcTest {
 | Где | Unit-тесты | `@WebMvcTest`, `@SpringBootTest` |
 
 ```java
-@MockBean
+@MockitoBean      // Spring Framework 6.2+ (раньше — @MockBean, deprecated с Boot 3.4)
 PaymentGateway paymentGateway;  // внедрится вместо реального bean
 
-@SpyBean
+@MockitoSpyBean   // раньше — @SpyBean
 NotificationService notificationService;  // частичный mock реального bean
 ```
 
@@ -213,8 +213,7 @@ class AppIT {
 ## 🔹 Работа с БД в тестах
 
 ```java
-@DataJpaTest
-@Transactional  // rollback после каждого теста
+@DataJpaTest  // уже @Transactional — rollback после каждого теста
 class UserRepositoryTest {
     @Autowired UserRepository repo;
 }
@@ -245,7 +244,7 @@ class OrderServiceSqlTest { }
 @AutoConfigureWireMock(port = 0)
 class ExternalApiTest {
 
-    @Autowired TestRestTemplate restTemplate;
+    @Autowired RatesClient ratesClient;  // наш клиент; его base-url = http://localhost:${wiremock.server.port}
 
     @Test
     void callsExternal() {
@@ -254,7 +253,10 @@ class ExternalApiTest {
                 .withHeader("Content-Type", "application/json")
                 .withBody("{\"usd\": 1.0}")));
 
-        Rate rate = restTemplate.getForObject("http://localhost:{port}/rates", Rate.class, wireMockPort());
+        Rate rate = ratesClient.fetchRates();
+
+        assertThat(rate.usd()).isEqualTo(1.0);
+        verify(getRequestedFor(urlEqualTo("/rates")));
     }
 }
 ```

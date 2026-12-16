@@ -52,7 +52,7 @@ UserDto toDto(User user);
 ```java
 @Mapping(target = "fullName",
     expression = "java(user.getFirstName() + \" \" + user.getLastName())")
-@Mapping(source = "birthDate", dateFormat = "dd-MM-yyyy")
+@Mapping(source = "birthDate", target = "birthDate", dateFormat = "dd-MM-yyyy") // target обязателен
 UserDto toDto(User user);
 
 @Mapping(target = "city", source = "address.city")
@@ -109,10 +109,14 @@ OrderDto toDto(Order order);
 ```
 
 ```java
-@Mapper(componentModel = "spring", uses = TaxService.class)
-public interface InvoiceMapper {
-    @Mapping(target = "tax", expression = "java(taxService.calculate(order))")
-    InvoiceDto toDto(Order order, @Context TaxContext ctx);
+// Нужен Spring-бин внутри expression → abstract class вместо interface
+@Mapper(componentModel = "spring")
+public abstract class InvoiceMapper {
+    @Autowired
+    protected TaxService taxService;
+
+    @Mapping(target = "tax", expression = "java(taxService.calculate(order, ctx))")
+    public abstract InvoiceDto toDto(Order order, @Context TaxContext ctx);
 }
 ```
 

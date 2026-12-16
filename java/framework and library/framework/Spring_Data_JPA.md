@@ -129,9 +129,10 @@ public class OrderService {
         return orderRepository.findById(id).orElseThrow();
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)  // откат и на checked-исключения
     public Order placeOrder(OrderRequest req) {
         // несколько операций в одной транзакции
+        return orderRepository.save(Order.from(req));
     }
 }
 ```
@@ -198,7 +199,7 @@ public record UserDto(Long id, String email) {}
 @Query("SELECT new com.example.UserDto(u.id, u.email) FROM User u")
 List<UserDto> findAllDtos();
 
-// closed projection с SpEL
+// open projection — @Value со SpEL: Spring грузит всю сущность (closed projection выбирает только поля)
 public interface OrderView {
     Long getId();
     @Value("#{target.user.email}")
@@ -226,8 +227,8 @@ public class OrderSpecs {
 
 // использование
 orderRepository.findAll(
-    Specification.where(OrderSpecs.hasStatus(PAID))
-        .and(OrderSpecs.createdAfter(weekAgo))
+    OrderSpecs.hasStatus(PAID)
+        .and(OrderSpecs.createdAfter(weekAgo))  // Specification.where(...) в новых версиях deprecated
 );
 ```
 
@@ -270,7 +271,7 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
     private EntityManager em;
 
     @Override
-    public List<Order> findComplex(OrderFilter filter) { ... }
+    public List<Order> findComplex(OrderFilter filter) { /* Criteria API / JPQL через em */ }
 }
 
 public interface OrderRepository extends JpaRepository<Order, Long>, OrderRepositoryCustom { }

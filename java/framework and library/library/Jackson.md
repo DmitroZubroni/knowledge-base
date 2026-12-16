@@ -125,14 +125,21 @@ spring:
 ## 🔹 ObjectMapper конфигурация
 
 ```java
+// В Spring Boot лучше НЕ объявлять свой ObjectMapper — он заменит авто-конфигурированный
+// (пропадут spring.jackson.* настройки и модули). Достаточно кастомизатора:
 @Bean
-ObjectMapper objectMapper() {
-    return JsonMapper.builder()
-        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-        .enable(SerializationFeature.INDENT_OUTPUT)
-        .addModule(new JavaTimeModule())
-        .build();
+Jackson2ObjectMapperBuilderCustomizer jacksonCustomizer() {
+    return builder -> builder
+        .featuresToDisable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .featuresToEnable(SerializationFeature.INDENT_OUTPUT);
+    // JavaTimeModule Boot регистрирует сам
 }
+
+// Без Spring — собрать mapper вручную
+ObjectMapper mapper = JsonMapper.builder()
+    .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+    .addModule(new JavaTimeModule())
+    .build();
 ```
 
 | Feature | Эффект |
@@ -146,8 +153,9 @@ ObjectMapper objectMapper() {
 
 ```java
 JsonNode root = mapper.readTree(json);
-String name = root.path("user").path("name").asText();
-if (root.get("optional").isNull()) { }
+String name = root.path("user").path("name").asText(); // path() не бывает null → MissingNode
+// ❌ root.get("optional").isNull() — get() вернёт null, если поля нет → NPE
+if (!root.hasNonNull("optional")) { /* поля нет или оно null */ }
 ```
 
 > [!tip] Когда
@@ -173,7 +181,7 @@ public class User {
 // Controller
 @JsonView(Views.Public.class)
 @GetMapping("/users/{id}")
-public User get(@PathVariable Long id) { }
+public User get(@PathVariable Long id) { /* ... */ }  // в ответе будет только name
 ```
 
 ---

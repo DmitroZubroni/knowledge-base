@@ -26,11 +26,11 @@
 | [[Concurrency_Index]] | **Concurrency (углублённо)** | ThreadPool, CompletableFuture, Locks |
 | [[10_SOLID]] | SOLID | SRP, OCP, LSP, ISP, DIP |
 | [[12_Design_Patterns]] | Паттерны GoF | Factory, Strategy, Observer, Proxy |
-| [[13_Modern_Java]] | Java 17–21+ | record, sealed, pattern matching |
-| [[14_JPMS]] | Модули Java | module-info.java, requires, exports |
+| [[13_Modern_Java]] | Java 10–21 | var, record, sealed, pattern matching, virtual threads, sequenced collections |
+| [[14_JPMS]] | Модули Java | module-info.java, requires, exports/opens, jlink |
 | [[15_NIO_Files]] | NIO.2 / Files API | Path, Files, walk, WatchService |
-| [[16_Reflection_Annotations]] | Reflection и Annotations | runtime metadata |
-| [[17_Serialization]] | Сериализация | JSON vs Serializable |
+| [[16_Reflection_Annotations]] | Reflection и Annotations | Class/Method/Field, @Retention, dynamic proxy |
+| [[17_Serialization]] | Сериализация | Serializable, serialVersionUID, RCE-риски, JSON |
 
 ---
 

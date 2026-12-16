@@ -581,7 +581,7 @@ boolean wordBreak(String s, List<String> wordDict) {
 int maxActivities(int[] start, int[] end) {
     int n = start.length;
     Integer[] idx = IntStream.range(0, n).boxed().toArray(Integer[]::new);
-    Arrays.sort(idx, (a, b) -> end[a] - end[b]); // сортировка по end
+    Arrays.sort(idx, Comparator.comparingInt(i -> end[i])); // сортировка по end
 
     int count = 1;
     int lastEnd = end[idx[0]];
@@ -600,7 +600,8 @@ int maxActivities(int[] start, int[] end) {
 
 ```java
 int[][] merge(int[][] intervals) {
-    Arrays.sort(intervals, (a, b) -> a[0] - b[0]); // сортируем по началу
+    Arrays.sort(intervals, Comparator.comparingInt(a -> a[0])); // сортируем по началу
+    // ❌ (a, b) -> a[0] - b[0] ломается при переполнении (например, Integer.MIN_VALUE)
     List<int[]> result = new ArrayList<>();
 
     int[] current = intervals[0];
@@ -641,7 +642,7 @@ int jump(int[] nums) {
 ```java
 // Жадный с min-heap: сколько встреч идёт одновременно
 int minMeetingRooms(int[][] intervals) {
-    Arrays.sort(intervals, (a, b) -> a[0] - b[0]); // по времени начала
+    Arrays.sort(intervals, Comparator.comparingInt(a -> a[0])); // по времени начала
 
     PriorityQueue<Integer> ends = new PriorityQueue<>(); // время окончания занятых комнат
 

@@ -23,7 +23,7 @@ addr:  100  104  108  112  116   (int = 4 байта)
 
 ```java
 // Объявление и инициализация
-int[] arr = new int[5];
+int[] zeros = new int[5];              // [0, 0, 0, 0, 0] — значения по умолчанию
 int[] arr = {10, 20, 30, 40, 50};
 
 // Доступ
@@ -104,7 +104,7 @@ add(8): обычный  → O(1)
 ## 🔹 Двумерные массивы
 
 ```java
-int[][] matrix = new int[3][4]; // 3 строки, 4 столбца
+int[][] empty = new int[3][4]; // 3 строки, 4 столбца (заполнено нулями)
 
 int[][] matrix = {
     {1, 2, 3},
@@ -134,7 +134,7 @@ Arrays.binarySearch(arr, 3);        // O(log n) — поиск (массив д�
 Arrays.fill(arr, 0);                 // O(n) — заполнить значением
 Arrays.copyOf(arr, arr.length);      // O(n) — копия
 Arrays.copyOfRange(arr, 1, 4);       // O(k) — копия диапазона
-Arrays.equals(arr1, arr2);           // O(n) — сравнение
+Arrays.equals(arr, other);           // O(n) — сравнение по содержимому (arr == other сравнивает ссылки)
 System.out.println(Arrays.toString(arr)); // вывод массива
 ```
 

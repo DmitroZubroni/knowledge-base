@@ -144,8 +144,8 @@ void merge(int[] arr, int left, int mid, int right) {
     while (j < n2) arr[k++] = R[j++];
 }
 
-// Вызов:
-mergeSort(arr, 0, arr.length - 1);
+// Вызов (из другого метода):
+// mergeSort(arr, 0, arr.length - 1);
 ```
 
 ```
@@ -191,8 +191,8 @@ int partition(int[] arr, int low, int high) {
     return i + 1;
 }
 
-// Вызов:
-quickSort(arr, 0, arr.length - 1);
+// Вызов (из другого метода):
+// quickSort(arr, 0, arr.length - 1);
 ```
 
 > [!warning] Worst case O(n²)
@@ -229,7 +229,8 @@ Collections.sort(list);
 list.sort(Comparator.reverseOrder());
 
 // Кастомная сортировка
-Arrays.sort(boxed, (a, b) -> b - a); // по убыванию
+Arrays.sort(boxed, (a, b) -> Integer.compare(b, a)); // по убыванию
+// ❌ (a, b) -> b - a — переполнение int на больших по модулю числах → неверный порядок
 ```
 
 > [!note] TimSort

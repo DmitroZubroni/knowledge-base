@@ -306,7 +306,7 @@ TreeNode lca(TreeNode root, TreeNode p, TreeNode q) {
 ```java
 // Является ли дерево зеркально симметричным?
 boolean isSymmetric(TreeNode root) {
-    return isMirror(root.left, root.right);
+    return root == null || isMirror(root.left, root.right);
 }
 
 boolean isMirror(TreeNode left, TreeNode right) {
@@ -322,11 +322,11 @@ boolean isMirror(TreeNode left, TreeNode right) {
 
 ```java
 // Путь может идти через любые два узла (не обязательно через корень)
-int maxPathSum = Integer.MIN_VALUE;
+int best = Integer.MIN_VALUE; // глобальный максимум (пустой путь не допускается)
 
 int maxPathSum(TreeNode root) {
     dfs(root);
-    return maxPathSum;
+    return best;
 }
 
 int dfs(TreeNode node) {
@@ -336,7 +336,7 @@ int dfs(TreeNode node) {
     int right = Math.max(0, dfs(node.right));
 
     // Обновляем глобальный максимум (путь через текущий узел)
-    maxPathSum = Math.max(maxPathSum, node.val + left + right);
+    best = Math.max(best, node.val + left + right);
 
     // Возвращаем родителю максимальную "ветку" (только одна сторона)
     return node.val + Math.max(left, right);
@@ -443,7 +443,7 @@ map.firstKey() / map.lastKey()         // min/max — O(log n)
 map.floorKey(4) / map.ceilingKey(4)    // ближайший ≤4 / ≥4
 map.headMap(5) / map.tailMap(5)        // всё <5 / всё ≥5
 map.subMap(3, 7)                       // [3, 7)
-map.pollFirstEntry() / pollLastEntry() // удалить и вернуть крайний
+map.pollFirstEntry() / map.pollLastEntry() // удалить и вернуть крайний
 ```
 
 ---

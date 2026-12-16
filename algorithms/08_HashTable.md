@@ -27,9 +27,9 @@ key "dog" → hash("dog") = 7 → bucket[7] = "value"
 
 ```java
 // Java вычисляет hashCode() для каждого объекта
-"hello".hashCode()    // -1220993920
-42 .hashCode()        // 42
-new Integer(42).hashCode() // 42
+"hello".hashCode()            // 99162322
+Integer.valueOf(42).hashCode() // 42 (у примитива int методов нет)
+Integer.hashCode(42)           // 42 — статический вариант без boxing
 
 // Для пользовательских объектов — переопределяй hashCode()
 class Point {
@@ -98,14 +98,14 @@ map.isEmpty();
 for (Map.Entry<String, Integer> e : map.entrySet()) {
     System.out.println(e.getKey() + " = " + e.getValue());
 }
-for (String key : map.keySet()) { ... }
-for (int val : map.values()) { ... }
+for (String key : map.keySet()) { /* ... */ }
+for (int val : map.values()) { /* ... */ }
 
 // Полезные методы
 map.putIfAbsent("apple", 3);          // не перезаписывает
 map.merge("apple", 1, Integer::sum);  // apple = apple + 1
 map.compute("apple", (k, v) -> v == null ? 1 : v + 1);
-map.getOrDefault(key, defaultVal);
+map.computeIfPresent("apple", (k, v) -> v > 1 ? v - 1 : null); // вернуть null = удалить ключ
 ```
 
 ### Подсчёт частоты (частая задача)
@@ -136,12 +136,13 @@ set.remove("apple");    // O(1)
 set.size();
 
 // Операции над множествами
-Set<Integer> a = new HashSet<>(Arrays.asList(1, 2, 3));
-Set<Integer> b = new HashSet<>(Arrays.asList(2, 3, 4));
+Set<Integer> a = Set.of(1, 2, 3);
+Set<Integer> b = Set.of(2, 3, 4);
 
-a.retainAll(b);  // пересечение → {2, 3}
-a.addAll(b);     // объединение
-a.removeAll(b);  // разность
+// retainAll/addAll/removeAll МЕНЯЮТ множество → работаем с копией
+Set<Integer> inter = new HashSet<>(a); inter.retainAll(b); // пересечение → {2, 3}
+Set<Integer> union = new HashSet<>(a); union.addAll(b);    // объединение → {1, 2, 3, 4}
+Set<Integer> diff  = new HashSet<>(a); diff.removeAll(b);  // разность a \ b → {1}
 ```
 
 ---

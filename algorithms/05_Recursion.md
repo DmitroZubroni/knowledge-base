@@ -81,12 +81,12 @@ int fib(int n) {
 
 ```java
 // ✅ Мемоизация — O(n) time, O(n) space
-int[] memo = new int[100];
-Arrays.fill(memo, -1);
+// long: fib(47) уже не помещается в int, fib(93) — в long
+long[] memo = new long[93]; // 0 = «ещё не считали» (fib(n) > 0 при n ≥ 1)
 
-int fib(int n) {
+long fib(int n) {
     if (n <= 1) return n;
-    if (memo[n] != -1) return memo[n]; // уже считали
+    if (memo[n] != 0) return memo[n]; // уже считали
     memo[n] = fib(n - 1) + fib(n - 2);
     return memo[n];
 }
@@ -103,6 +103,8 @@ int fib(int n) {
     cache.put(n, result);
     return result;
 }
+// ❌ cache.computeIfAbsent(n, k -> fib(k - 1) + fib(k - 2)) — рекурсивно меняет
+//    ту же HashMap внутри computeIfAbsent → ConcurrentModificationException (Java 9+)
 ```
 
 ---
@@ -153,7 +155,7 @@ int fibOptimal(int n) {
 ## 🔹 Хвостовая рекурсия (Tail Recursion)
 
 > [!note] Хвостовая рекурсия
-> Рекурсивный вызов — **последняя операция** в функции. Компилятор (не JVM) может оптимизировать в цикл.
+> Рекурсивный вызов — **последняя операция** в функции. Компиляторы некоторых языков превращают её в цикл (Scala `@tailrec`, Kotlin `tailrec`), но **javac и JVM этого не делают**.
 
 ```java
 // Обычная рекурсия — не хвостовая (умножение после вызова)

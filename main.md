@@ -3,7 +3,7 @@
 > **Теги:** #kb #hub #root  
 
 > [!abstract] Навигация
-> [[main Java]] | [[main SQL DB]] | [[main Algorithms]] | [[Interviews]] | [[main Tools]] | [[main Linux]] | [[main Internet Networks]] [[main Frontend]]
+> [[main Java]] | [[main SQL DB]] | [[main Algorithms]] | [[Interviews]] | [[main Tools]] | [[main Linux]] | [[main Internet Networks]] | [[main Frontend]]
 
 ---
 

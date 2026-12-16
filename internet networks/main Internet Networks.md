@@ -54,6 +54,10 @@
 | [[3 DNS]] | DNS, иерархия, типы запросов, кэш | L7 Прикладной |
 | [[4 DHCP]] | DHCP, выдача IP, пул адресов, аренда | L7 Прикладной |
 | [[5 Devices]] | Хаб, Коммутатор, Маршрутизатор, MAC, IP | L1–L3 |
+| [[6 TLS и mTLS]] | Handshake, сертификаты, взаимная аутентификация | L6/L7 |
+| [[7 WebSockets]] | Upgrade, full-duplex, ping/pong | L7 Прикладной |
+| [[8 Load balancing]] | L4/L7 балансировка, алгоритмы, health checks | L4–L7 |
+| [[main API]] | REST, gRPC, OAuth2/JWT, OpenAPI | L7 Прикладной |
 
 ---
 
@@ -70,7 +74,7 @@
 | **DHCP** | Dynamic Host Configuration Protocol | Автоматическая выдача IP |
 | **IP** | Internet Protocol | Адрес устройства в сети |
 | **MAC** | Media Access Control | Физический адрес сетевой карты |
-| **URL** | Universal Resource Locator | Адрес ресурса в интернете |
+| **URL** | Uniform Resource Locator | Адрес ресурса в интернете |
 
 ---
 
@@ -83,3 +87,4 @@
 [[6 TLS и mTLS]]
 [[7 WebSockets]]
 [[8 Load balancing]]
+[[main API]]

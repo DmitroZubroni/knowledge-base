@@ -4,57 +4,23 @@
 Obsidian Vault/
 │
 ├── main.md
-│
 ├── meta/
 │   └── KB.md
 │
 ├── algorithms/
 │   ├── main Algorithms.md
-│   ├── 01_Complexity.md
-│   ├── 02_Arrays.md
-│   ├── 03_Search.md
-│   ├── 04_Sorting.md
-│   ├── 05_Recursion.md
-│   ├── 06_LinkedList.md
-│   ├── 07_Stack_Queue.md
-│   ├── 08_HashTable.md
-│   ├── 09_Trees.md
-│   ├── 10_Graphs.md
-│   ├── 11_Combinatorics.md
-│   └── 12_Greedy_DP.md
+│   └── 01_Complexity … 12_Greedy_DP.md
 │
 ├── interviews/
 │   ├── Interviews.md
-│   ├── java-core/
-│   │   ├── 01_Memory_JVM.md
-│   │   ├── 02_Collections.md
-│   │   ├── 03_Multithreading.md
-│   │   ├── 04_Immutability.md
-│   │   ├── 05_Exceptions.md
-│   │   ├── 06_IO_NIO.md
-│   │   ├── 07_Streams.md
-│   │   └── 08_Generics.md
-│   ├── spring-jpa/
-│   │   ├── 09_Spring.md
-│   │   ├── 10_SpringBoot.md
-│   │   ├── 11_Transactional.md
-│   │   └── 12_JPA_Hibernate.md
-│   ├── database/
-│   │   └── 13_SQL_DB.md
-│   ├── architecture/
-│   │   ├── 14_OOP_SOLID.md
-│   │   ├── 15_Patterns.md
-│   │   ├── 16_Microservices.md
-│   │   └── 17_SystemDesign.md
-│   └── tools/
-│       ├── 18_HTTP_Network.md
-│       ├── 19_Docker.md
-│       ├── 20_Git.md
-│       └── 21_Maven_Build.md
+│   ├── java-core/     01_Memory_JVM … 08_Generics
+│   ├── spring-jpa/    09_Spring … 12_JPA_Hibernate
+│   ├── database/      13_SQL_DB
+│   ├── architecture/  14_OOP_SOLID … 17_SystemDesign
+│   └── tools/         18_HTTP_Network … 21_Maven_Build
 │
 ├── java/
 │   ├── main Java.md  →  JAVA | Spring_Index | Library
-│   │
 │   ├── programming language/
 │   │   ├── JAVA.md
 │   │   ├── 01_Basics.md
@@ -62,69 +28,76 @@ Obsidian Vault/
 │   │   ├── 03_OOP_Advanced.md
 │   │   ├── 04_OOP_Principles.md
 │   │   ├── 05_Exceptions.md
-│   │   ├── 06_Collections.md
+│   │   ├── 06_collections/
+│   │   │   ├── Collections_Index.md
+│   │   │   ├── 06_Collections.md
+│   │   │   └── ArrayList, LinkedList, HashMap, LinkedHashMap, TreeMap,
+│   │   │       Set, Queue, Deque, ArrayDeque, PriorityQueue
 │   │   ├── 07_Generics.md
 │   │   ├── 08_Functional.md
-│   │   ├── 09_Multithreading.md
+│   │   ├── 08_Functional/
+│   │   │   ├── Functional_Index.md
+│   │   │   ├── 01_Lambda_FunctionalInterfaces.md
+│   │   │   ├── 02_StreamAPI.md
+│   │   │   ├── 03_Optional.md
+│   │   │   └── 04_MethodReferences.md
+│   │   ├── 09_Multithreading/
+│   │   │   ├── Concurrency_Index.md
+│   │   │   └── 01_Process_Thread … 11_Locks.md
 │   │   ├── 10_SOLID.md
 │   │   ├── 11_JVM_Internals.md
-│   │   └── 12_Design_Patterns.md   ← GoF + Spring mapping
-│   │
+│   │   ├── 12_Design_Patterns.md   ← GoF + Spring mapping
+│   │   ├── 13_Modern_Java.md
+│   │   ├── 14_JPMS.md
+│   │   ├── 15_NIO_Files.md
+│   │   ├── 16_Reflection_Annotations.md
+│   │   └── 17_Serialization.md
 │   └── framework and library/
 │       ├── framework/
 │       │   ├── Spring_Index.md
-│       │   ├── Spring_Core.md
-│       │   ├── Spring_Boot.md
-│       │   ├── Spring_Web_REST.md
-│       │   ├── Hibernate.md
-│       │   ├── Spring_Data_JPA.md
-│       │   ├── Spring_Security.md
-│       │   └── Spring_Test.md
+│       │   ├── Spring_Core, Spring_Boot, Spring_Web_REST, Hibernate,
+│       │   └── Spring_Data_JPA, Spring_Security, Spring_Test
 │       └── library/
 │           ├── Library.md
-│           ├── Jackson.md
-│           ├── Lombok.md
-│           └── MapStruct.md
+│           └── Jackson, Lombok, MapStruct
+│
+├── api/                      ← в корне, не внутри internet networks
+│   ├── main API.md
+│   └── Rest Api, OAuth2_JWT, Grpc, OpenApi, Swagger
 │
 ├── data base/
-│   ├── main SQL DB.md  →  SQL | NoSQL_DB
+│   ├── main SQL DB.md
 │   ├── SQL data base/
-│   │   ├── SQL.md
-│   │   ├── PostgreSQL.md
-│   │   ├── MySQL.md
 │   │   ├── JDBC_JPA.md
-│   │   └── sql/ ...
+│   │   ├── sql/         SQL.md (hub), SQL_DDL, SQL_DML, SQL_Joins, SQL_Advanced
+│   │   ├── postgreSQL/  PostgreSQL.md (hub), PG_Architecture, PG_DataTypes,
+│   │   │                PG_Indexes, PG_Transactions, PG_Performance, PG_Advanced
+│   │   └── MySQL/       MySQL.md (hub), MySQL_Architecture, MySQL_DataTypes,
+│   │                    MySQL_Indexes, MySQL_Transactions, MySQL_Performance, MySQL_Advanced
 │   └── NOSQL/
 │       ├── NoSQL_DB.md
 │       ├── Redis.md
 │       └── Mongo.md
 │
+├── frontend/
+│   ├── main Frontend.md
+│   ├── base/
+│   │   ├── 01_HTML/        HTML_Index + Basics, DOM, Forms, Semantic
+│   │   ├── 02_CSS/         CSS_Index + Basics, Flexbox, Grid, Animations
+│   │   └── 03_JavaScript/  JS_Index + Basics, Functions, OOP, Async, Modules, TypeScript
+│   ├── framework/
+│   │   ├── React/    React_Index + Core, Hooks, State, Router
+│   │   ├── Vue/      Vue_Index + Core, Pinia, Router
+│   │   └── Angular/  Angular_Index + Core, RxJS
+│   └── tools/        Tools_Index + Bootstrap, Tailwind, ESLint_Prettier, npm_yarn, Vite_Webpack
+│
 ├── tools/
 │   ├── main Tools.md
-│   ├── kubernetes/
-│   │   ├── main Kubernetes.md
-│   │   └── info/
-│   │       ├── 1 Kubernetes Теория и архитектура.md
-│   │       ├── 2 Kubernetes Workloads.md
-│   │       └── 3 Kubernetes Networking и Ingress.md
-│   ├── docker/
-│   │   ├── main Docker.md
-│   │   └── info/
-│   │       ├── 1 Docker Теория и термины.md
-│   │       ├── 2 Docker Команды.md
-│   │       ├── 3 Docker Dockerfile.md
-│   │       ├── 4 Docker Hub и Registry.md
-│   │       └── 5 Docker Compose.md
+│   ├── docker/      main Docker.md + info/1 … 5
+│   ├── kubernetes/  main Kubernetes.md + info/1 … 3
 │   └── tools list/
-│       ├── Git.md
-│       ├── Nginx.md
-│       ├── Gradle.md
-│       ├── Maven.md
-│       ├── Kafka.md
-│       ├── JUnit_Mockito.md
-│       ├── Flyway.md
-│       ├── Logging_SLF4J_Logback.md
-│       └── GitHub_Actions.md
+│       └── Git, GitHub_Actions, Maven, Gradle, Flyway, Kafka, Nginx,
+│           JUnit_Mockito, Logging_SLF4J_Logback
 │
 ├── linux/
 │   ├── main Linux.md
@@ -135,32 +108,18 @@ Obsidian Vault/
 │   │   ├── 4 Сеть_и_SSH.md
 │   │   ├── 5 Основы_безопасности.md
 │   │   ├── 6 Работа_с_устройствами.md
-│   │   └── 7 Веб_серверы_и_утилиты.md
+│   │   ├── 7 Веб_серверы_и_утилиты.md
+│   │   └── 8 Сетевой_фильтр_iptables_nftables.md
 │   └── terminal/
 │       ├── comand.md
 │       └── Terminal Linux Remote Access.md
 │
 └── internet networks/
     ├── main Internet Networks.md
-    ├── api/
-    │   ├── main API.md
-    │   ├── Rest Api.md
-    │   ├── OAuth2_JWT.md
-    │   ├── Grpc.md
-    │   ├── OpenApi.md
-    │   └── Swagger.md
-    └── info/
-        ├── 1 OSI TCPIP.md
-        ├── 2 HTTP HTTPS.md
-        ├── 3 DNS.md
-        ├── 4 DHCP.md
-        ├── 5 Devices.md
-        ├── 6 TLS и mTLS.md
-        ├── 7 WebSockets.md
-        └── 8 Load balancing.md
+    └── 1 OSI TCPIP … 8 Load balancing.md   ← файлы лежат прямо в папке
 ```
 
-**Связь разделов с корня:** `main.md` → `[[main Java]]` `[[main SQL DB]]` `[[main Algorithms]]` `[[Interviews]]` `[[main Tools]]` `[[main Linux]]` `[[main Internet Networks]]`
+**Связь разделов с корня:** `main.md` → `[[main Java]]` `[[main SQL DB]]` `[[main Algorithms]]` `[[Interviews]]` `[[main Tools]]` `[[main Linux]]` `[[main Internet Networks]]` `[[main Frontend]]` (`[[main API]]` — через `main Internet Networks`)
 
 **Типы файлов:** `main *.md` — навигация · остальные — конспекты
 
@@ -196,7 +155,7 @@ Obsidian Vault/
 
 **Где ещё бывают ссылки:** в **теле hub-файлов** (таблицы, порядок изучения, списки) — звезда «hub → дети». Порядок изучения — текстом в hub, не в шапке каждого листа.
 
-**Эталон связей:** `java/programming language/06_Collections.md`  
+**Эталон связей:** `java/programming language/06_collections/06_Collections.md`  
 **Эталон hub:** `java/programming language/JAVA.md`, `java/main Java.md`
 
 ---
@@ -213,7 +172,7 @@ Obsidian Vault/
 | Уровень | `#middle`, `#basics` | Сложность |
 | Статус (опционально) | `#черновик`, `#в-работе`, `#готово` | Прогресс, когда понадобится |
 
-**Эталон тегов:** `docker/info/2 Docker Команды.md`
+**Эталон тегов:** `tools/docker/info/2 Docker Команды.md`
 
 ---
 
@@ -256,8 +215,28 @@ Obsidian Vault/
 - советы: `> [!tip]` · предупреждения: `> [!warning]`
 - схемы: ASCII в ` ``` `
 - сравнения: таблицы `| A | B |`
-- код: ` ```java ` / `sql` / `yaml`
+- код: ` ```java ` / `sql` / `yaml` — только **валидный** код этого языка
+  (шпаргалку-перечень методов оформляй как вызовы с `;` и пояснением в `//`, псевдокод и схемы — ` ```text `)
 - плохо/хорошо: `### ❌` и `### ✅`
 - в конце: `## 🔹 Итог` + шпаргалка в ` ``` `
 
 **Hub** (`main Java`, `main Algorithms`): таблица файлов + порядок `[[тема]] ↓ [[тема]]`, без кода.
+
+---
+
+## Базовые версии
+
+Примеры пишутся под **одну базу**; всё, что отличается, помечается явно.
+
+| Технология | База | Как помечать отличия |
+|------------|------|----------------------|
+| Java | **21 (LTS)** | `// Java 9+`, `// Java 16+`; новое после 21 — `// Java 22+ (preview в 21)` |
+| Spring Boot | **3.4** (Spring Framework 6.2) | `// до Boot 3.4 — @MockBean`, `// Boot 2.x: javax.*` |
+| Hibernate | **6.x** | `// Hibernate 5: ...` |
+| JUnit / Mockito | **JUnit 5 / Mockito 5** | — |
+| SLF4J / Logback | **SLF4J 2.x** | `// SLF4J 1.x: ...` |
+| PostgreSQL / MySQL | **16 / 8.0+** | `-- PostgreSQL 15+` |
+| Node / TypeScript | **Node 20+ / TS 5** | — |
+
+> [!tip] Правило
+> Если пример работает **только** в старой версии — либо обнови его, либо подпиши `// устарело с …, сейчас: …`.

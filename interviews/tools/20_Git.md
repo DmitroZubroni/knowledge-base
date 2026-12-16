@@ -54,7 +54,8 @@ node_modules/
 | `target/` | Директория target |
 | `*.class` | Все .class файлы |
 | `!important.log` | Исключение (включить important.log) |
-| `**/node_modules/**` | Любая node_modules директория |
+| `node_modules/` | Директория node_modules на любом уровне (паттерн без `/` в начале/середине ищется везде) |
+| `/build` | Только build в корне репозитория |
 
 ### Примеры
 
@@ -69,11 +70,15 @@ node_modules/
 target/
 
 # Игнорировать во всех поддиректориях
-**/node_modules/**
+node_modules/
 
 # Игнорировать конкретный файл
 .env
 ```
+
+> [!warning] Ограничения
+> - `!файл` не сработает, если исключена родительская директория (`logs/` + `!logs/keep.log`) — используй `logs/*`.
+> - `.gitignore` не влияет на уже отслеживаемые файлы: сначала `git rm --cached .env`.
 
 ---
 
@@ -85,13 +90,14 @@ target/
 
 ```bash
 # Слияние feature в main
-git checkout main
-git merge feature
+git switch main
+git merge feature          # fast-forward, если main не ушёл вперёд
+git merge --no-ff feature  # всегда создать merge commit
 ```
 
 **Характеристики:**
 - Сохраняет историю обеих веток
-- Создаёт merge commit
+- Создаёт merge commit (если не fast-forward)
 - Используется для объединения больших изменений
 
 ### Cherry-pick
@@ -100,8 +106,9 @@ git merge feature
 
 ```bash
 # Применить commit abc123 из feature в main
-git checkout main
-git cherry-pick abc123
+git switch main
+git cherry-pick abc123     # новый commit с другим хешем, но тем же изменением
+git cherry-pick -x abc123  # + строка «cherry picked from commit ...» в сообщении
 ```
 
 **Характеристики:**
@@ -159,11 +166,13 @@ git show v1.0.0
 # Удалить тег локально
 git tag -d v1.0.0
 
-# Удалить тег удалённо
-git push origin --delete v1.0.0
+# Удалить тег удалённо (refs/tags/ — на случай ветки с тем же именем)
+git push origin --delete refs/tags/v1.0.0
 
 # Отправить теги на remote
-git push origin --tags
+git push origin v1.0.0        # один тег
+git push origin --tags        # все теги, включая lightweight
+git push --follow-tags        # коммиты + только annotated-теги к ним
 ```
 
 ---
@@ -187,7 +196,8 @@ git diff --cached
 git diff abc123 def456
 
 # Различия между двумя ветками
-git diff main feature
+git diff main feature      # состояние main vs состояние feature
+git diff main...feature    # только изменения feature с момента ответвления (как в PR)
 
 # Различия конкретного файла
 git diff file.txt
@@ -199,10 +209,10 @@ git diff --stat
 ### Пример вывода
 
 ```diff
-diff --git a/src/main.java b/src/main.java
-index 1234567..abcdefg 100644
---- a/src/main.java
-+++ b/src/main.java
+diff --git a/src/Main.java b/src/Main.java
+index 1234567..89abcde 100644
+--- a/src/Main.java
++++ b/src/Main.java
 @@ -1,5 +1,5 @@
  public class Main {
 -    public static void main(String[] args) {
@@ -222,8 +232,11 @@ index 1234567..abcdefg 100644
 
 ```bash
 # Rebase feature на main
-git checkout feature
+git switch feature
 git rebase main
+
+# если ветка уже была запушена — история переписана, нужен force push
+git push --force-with-lease   # безопаснее --force: откажет, если на remote появились чужие коммиты
 ```
 
 **Характеристики:**
@@ -237,7 +250,7 @@ git rebase main
 
 ```bash
 # Merge feature в main
-git checkout main
+git switch main
 git merge feature
 ```
 
@@ -269,7 +282,10 @@ git merge feature
 # Мягкий reset (сохраняет изменения в staging)
 git reset --soft HEAD~1
 
-# Жёсткий reset (удаляет изменения)
+# Смешанный (по умолчанию): изменения остаются в рабочей директории, staging очищен
+git reset HEAD~1
+
+# Жёсткий reset (удаляет изменения; потерянный commit ещё можно найти через git reflog)
 git reset --hard HEAD~1
 ```
 
@@ -288,6 +304,9 @@ git revert HEAD
 
 # Отменить конкретный commit
 git revert abc123
+
+# Отменить merge commit: указать, какой родитель считать основным
+git revert -m 1 <merge-hash>
 ```
 
 **Характеристики:**

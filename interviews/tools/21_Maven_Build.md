@@ -19,16 +19,17 @@
 | **compile** | Компиляция исходного кода |
 | **test** | Запуск тестов |
 | **package** | Упаковка (JAR/WAR) |
+| **verify** | Проверки результата: интеграционные тесты (failsafe), качество |
 | **install** | Установка в local repository |
 | **deploy** | Установка в remote repository |
 
 ### Порядок выполнения
 
 ```
-validate → compile → test → package → install → deploy
+validate → compile → test → package → verify → install → deploy
 ```
 
-Если запустить `mvn install`, выполняются все предыдущие фазы.
+Это основные фазы lifecycle `default`; есть ещё `clean` (`mvn clean`) и `site`. Если запустить `mvn install`, выполняются все предыдущие фазы.
 
 ### Примеры
 
@@ -43,7 +44,8 @@ mvn package
 mvn install
 
 # Пропустить тесты
-mvn install -DskipTests
+mvn install -DskipTests            # тесты компилируются, но не запускаются
+mvn install -Dmaven.test.skip=true # не компилируются и не запускаются
 ```
 
 ---
@@ -105,7 +107,7 @@ mvn install
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
-                <version>3.2.0</version>
+                <version>3.4.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -180,7 +182,7 @@ mvn install
 | Сервер | Embedded (Spring Boot) | Внешний (Tomcat) |
 | Структура | Любая | WEB-INF/ |
 | Запуск | `java -jar` | Деплой на сервер |
-| Spring Boot | ✅ Идеально | ❌ Legacy |
+| Spring Boot | ✅ По умолчанию | Возможно, но legacy-сценарий |
 
 ### Пример WAR конфигурации
 
@@ -199,6 +201,8 @@ mvn install
     <finalName>myapp</finalName>
 </build>
 ```
+
+Для WAR главный класс приложения дополнительно наследует `SpringBootServletInitializer` — через него внешний Tomcat запускает Spring-контекст.
 
 ---
 
@@ -220,9 +224,9 @@ mvn install
 │   └── springframework/
 │       └── boot/
 │           └── spring-boot-starter-web/
-│               ├── 3.2.0/
-│               │   ├── spring-boot-starter-web-3.2.0.jar
-│               │   ├── spring-boot-starter-web-3.2.0.pom
+│               ├── 3.4.0/
+│               │   ├── spring-boot-starter-web-3.4.0.jar
+│               │   ├── spring-boot-starter-web-3.4.0.pom
 │               │   └── _remote.repositories
 │               ├── maven-metadata.xml
 │               └── maven-metadata-local.xml
@@ -231,15 +235,19 @@ mvn install
 ### Команды
 
 ```bash
-# Очистить local repository
+# Очистить local repository целиком (всё будет скачано заново)
 rm -rf ~/.m2/repository/
+
+# Точечно: удалить и перекачать зависимости текущего проекта
+mvn dependency:purge-local-repository
 
 # Установить артефакт в local repo
 mvn install:install-file \
   -Dfile=path/to/artifact.jar \
   -DgroupId=com.example \
   -DartifactId=my-artifact \
-  -Dversion=1.0.0
+  -Dversion=1.0.0 \
+  -Dpackaging=jar
 ```
 
 ### Remote vs Local
@@ -249,7 +257,7 @@ mvn install:install-file \
 | Расположение | `~/.m2/repository/` | Nexus, Artifactory |
 | Доступ | Только локально | Команда |
 | Скорость | Быстро | Медленнее (сеть) |
-| Обновление | `mvn install` | Автоматически |
+| Как попадает артефакт | скачивается из remote или `mvn install` | `mvn deploy` (CI) |
 
 ---
 
@@ -265,16 +273,23 @@ mvn install:install-file \
 | **provided** | Компиляция, но не упаковывается | Servlet API |
 | **runtime** | Не для компиляции, только runtime | JDBC драйвер |
 | **test** | Только для тестов | JUnit |
-| **system** | Локальный JAR | Локальные библиотеки |
+| **system** | Локальный JAR по `systemPath` (устарел — лучше `install:install-file` или свой репозиторий) | Локальные библиотеки |
 
 ### Примеры
 
 ```xml
 <dependencies>
-    <!-- compile (default) -->
+    <!-- compile (default); версия из BOM / parent -->
     <dependency>
         <groupId>org.springframework</groupId>
         <artifactId>spring-core</artifactId>
+    </dependency>
+
+    <!-- runtime (нужен только при запуске) -->
+    <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <scope>runtime</scope>
     </dependency>
 
     <!-- provided (Tomcat предоставляет) -->
@@ -357,8 +372,11 @@ mvn clean install
 # Сборка конкретного модуля
 mvn clean install -pl module-a
 
-# Сборка модуля с зависимостями
+# Сборка модуля и модулей, от которых он зависит (also make)
 mvn clean install -pl module-a -am
+
+# Сборка модуля и модулей, которые зависят от него (also make dependents)
+mvn clean install -pl module-a -amd
 ```
 
 ---
@@ -397,6 +415,7 @@ Remote → Nexus, Artifactory
 Scope:
 compile → везде (default)
 provided → компиляция, не упаковывается
+runtime → только запуск (JDBC-драйвер)
 test → только тесты
 
 Multi-module:

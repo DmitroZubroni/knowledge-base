@@ -21,9 +21,9 @@
 
 ### Idempotent (Идемпотентность)
 
-Один и тот же запрос даёт один и тот же результат.
+Повтор того же запроса оставляет сервер в том же состоянии, что и один запрос (ответ при этом может отличаться). Поэтому идемпотентные запросы можно безопасно ретраить.
 
-```http
+```text
 GET /users/1  → всегда один и тот же результат
 PUT /users/1  → один и тот же результат при повторении
 DELETE /users/1 → второй DELETE вернёт 404, но эффект тот же
@@ -33,7 +33,7 @@ DELETE /users/1 → второй DELETE вернёт 404, но эффект то
 
 Не изменяет состояние сервера.
 
-```http
+```text
 GET, HEAD, OPTIONS — safe
 POST, PUT, DELETE — не safe
 ```
@@ -93,7 +93,7 @@ POST /api/users HTTP/1.1
 Host: api.example.com
 Content-Type: application/json
 Authorization: Bearer abc123
-Content-Length: 45
+Content-Length: 47
 
 {"name": "Alice", "email": "alice@example.com"}
 ```
@@ -105,7 +105,13 @@ Content-Length: 45
 ### REST (Representational State Transfer)
 
 ```http
-GET /users/1
+GET /users/1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
 Content-Type: application/json
 
 {
@@ -125,7 +131,7 @@ Content-Type: application/json
 - Нет строгой типизации
 - Медленнее (текст vs binary)
 
-### gRPC (Google Remote Procedure Call)
+### gRPC (gRPC Remote Procedure Calls; создан в Google, работает поверх HTTP/2)
 
 ```protobuf
 // user.proto
@@ -163,8 +169,8 @@ message User {
 | Типизация | Слабая | Строгая |
 | Производительность | Медленнее | Быстрее |
 | Отладка | Легко | Сложнее |
-| Streaming | Нет | Да |
-| Поддержка браузеров | Да | Нет (требует gateway) |
+| Streaming | Ограниченно (SSE, chunked, WebSocket) | Да (client, server, bidirectional) |
+| Поддержка браузеров | Да | Через gRPC-Web / Connect + прокси |
 
 ---
 
@@ -183,6 +189,9 @@ User user = restTemplate.getForObject("http://api.example.com/users/1", User.cla
 - Блокирует поток
 - Не масштабируется при высокой нагрузке
 - Требует много потоков
+
+> [!tip] Java 21: virtual threads
+> С `spring.threads.virtual.enabled=true` (Boot 3.2+) блокирующий вызов «паркует» лёгкий виртуальный поток, а не держит платформенный — синхронный код масштабируется почти как реактивный, без Mono/Flux.
 
 ### Asynchronous (Non-blocking)
 
@@ -320,7 +329,7 @@ Client → ACK → Server
 - Контроль ошибок
 - Медленнее (overhead)
 
-**Когда использовать:** HTTP, FTP, SSH, Email
+**Когда использовать:** HTTP/1.1, HTTP/2, FTP, SSH, Email
 
 ### UDP (User Datagram Protocol)
 
@@ -337,7 +346,7 @@ Client → Datagram → Server
 - Быстрее (нет overhead)
 - Меньше данных
 
-**Когда использовать:** DNS, Video streaming, Gaming, VoIP
+**Когда использовать:** DNS, Video streaming, Gaming, VoIP, а также QUIC — на нём работает HTTP/3 (надёжность реализована поверх UDP)
 
 ### Сравнение
 
@@ -378,7 +387,7 @@ REST → JSON, text, универсальный
 gRPC → Protobuf, binary, быстрый, типизированный
 
 RestTemplate vs WebClient:
-RestTemplate → synchronous, blocking, deprecated
+RestTemplate → synchronous, blocking, maintenance mode (для нового кода — RestClient)
 WebClient → asynchronous, non-blocking, reactive
 
 TCP vs UDP:

@@ -168,8 +168,11 @@ public void handle(OrderEvent event, Acknowledgment ack) {
         processOrder(event);  // сначала обрабатываем
         ack.acknowledge();    // потом коммитим offset → at-least-once
     } catch (Exception e) {
-        // не коммитим → сообщение будет перечитано
         log.error("Failed to process order {}", event.getOrderId(), e);
+        // ⚠️ просто НЕ вызвать acknowledge() мало: consumer пойдёт дальше, и offset
+        //    следующего сообщения закоммитит и это. Нужно явно вернуть сообщение:
+        ack.nack(Duration.ofSeconds(1)); // seek назад → перечитаем через 1 сек
+        // (или пробросить исключение — его обработает DefaultErrorHandler с retry/DLT)
     }
 }
 ```
@@ -215,6 +218,7 @@ Producer → Kafka → Consumer
 ```java
 // Идемпотентный consumer — безопасно обрабатывает дубликаты
 @KafkaListener(topics = "orders")
+@Transactional  // обработка и отметка "обработано" — в ОДНОЙ транзакции БД
 public void handle(OrderEvent event, Acknowledgment ack) {
     // Проверяем: не обрабатывали ли уже это событие?
     if (processedEventRepository.existsById(event.getEventId())) {
@@ -223,7 +227,8 @@ public void handle(OrderEvent event, Acknowledgment ack) {
     }
 
     orderService.process(event);
-    processedEventRepository.save(event.getEventId()); // запоминаем
+    // UNIQUE(event_id) в таблице страхует от гонки двух consumer'ов (check-then-act)
+    processedEventRepository.save(new ProcessedEvent(event.getEventId()));
     ack.acknowledge();
 }
 ```
@@ -243,21 +248,31 @@ public void handle(OrderEvent event, Acknowledgment ack) {
 public ProducerFactory<String, Object> producerFactory() {
     Map<String, Object> config = new HashMap<>();
     config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);  // idempotent
-    config.put(ProducerConfig.TRANSACTIONAL_ID_CONFIG, "order-service-tx-1"); // транзакции
     config.put(ProducerConfig.ACKS_CONFIG, "all");
-    return new DefaultKafkaProducerFactory<>(config);
+    var factory = new DefaultKafkaProducerFactory<String, Object>(config);
+    // префикс, а не фиксированный transactional.id: Spring добавит суффикс каждому producer'у.
+    // Одинаковый id у разных инстансов → брокер "отстреливает" (fencing) старый producer
+    factory.setTransactionIdPrefix("order-tx-");
+    return factory;
 }
 
-// Отправка в транзакции
+// Отправка внутри DB-транзакции
 @Transactional
 public void processAndPublish(Order order) {
-    orderRepository.save(order);               // DB операция
-    kafkaTemplate.send("orders", order.toEvent()); // Kafka операция
-    // Обе операции либо применяются, либо откатываются
+    orderRepository.save(order);                   // DB операция
+    kafkaTemplate.send("orders", order.toEvent()); // Kafka-транзакция синхронизирована с DB
+    // ⚠️ Это НЕ атомарно: Kafka коммитится сразу ПОСЛЕ коммита БД (best effort 1PC).
+    //    Упал процесс между двумя коммитами → в БД есть, в Kafka нет.
+    //    Нужна гарантия → Transactional Outbox (+ CDC/Debezium).
 }
 
-// Consumer side
-config.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
+// Consumer side — не видеть сообщения из незакоммиченных/откаченных транзакций
+@Bean
+public ConsumerFactory<String, Object> consumerFactory() {
+    Map<String, Object> config = new HashMap<>();
+    config.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
+    return new DefaultKafkaConsumerFactory<>(config);
+}
 ```
 
 > [!warning] Exactly-once — не серебряная пуля
@@ -462,7 +477,8 @@ public class OrderEventConsumer {
             ack.acknowledge(); // коммитим только после успешной обработки
         } catch (NonRetryableException e) {
             log.error("Non-retryable error for order {}", event.getOrderId(), e);
-            ack.acknowledge(); // коммитим чтобы не застрять, идём в DLT
+            ack.acknowledge(); // коммитим, чтобы не застрять на "ядовитом" сообщении
+            // в DLT само не попадёт: для этого — DefaultErrorHandler + DeadLetterPublishingRecoverer
         }
     }
 }
@@ -481,7 +497,7 @@ public class ResilientOrderConsumer {
             multiplier = 2.0,                     // экспоненциальный backoff: 1s, 2s, 4s
             maxDelay = 10000                      // максимум 10сек
         ),
-        dltStrategy = DltStrategy.FAIL_ON_ERROR,  // в DLT после всех попыток
+        dltStrategy = DltStrategy.FAIL_ON_ERROR,  // после всех попыток → DLT; если упал сам @DltHandler — не повторять
         topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_INDEX_VALUE
         // создаёт топики: orders-retry-0, orders-retry-1, orders-retry-2, orders-dlt
     )
@@ -529,10 +545,12 @@ public ConcurrentMessageListenerContainer<String, OrderCreatedEvent> orderContai
         ConsumerFactory<String, OrderCreatedEvent> cf) {
 
     ContainerProperties props = new ContainerProperties("orders");
-    props.setMessageListener((MessageListener<String, OrderCreatedEvent>) record -> {
-        processOrder(record.value());
-    });
     props.setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+    // при MANUAL-режиме нужен Acknowledging-листенер, иначе offset никто не закоммитит
+    props.setMessageListener((AcknowledgingMessageListener<String, OrderCreatedEvent>) (record, ack) -> {
+        processOrder(record.value());
+        ack.acknowledge();
+    });
 
     ConcurrentMessageListenerContainer<String, OrderCreatedEvent> container =
         new ConcurrentMessageListenerContainer<>(cf, props);
@@ -556,13 +574,14 @@ public class OrderService {
         Order order = Order.from(request);
         orderRepository.save(order);
 
-        // Kafka отправка в той же транзакции (если kafkaTemplate настроен transactionally)
-        kafkaTemplate.executeInTransaction(kt ->
-            kt.send("orders", order.getId().toString(), OrderCreatedEvent.from(order))
-        );
+        // ❌ executeInTransaction() открывает ОТДЕЛЬНУЮ локальную Kafka-транзакцию и коммитит её
+        //    сразу — DB-транзакция ещё не закоммичена. Упадёт DB commit → событие уже в Kafka.
+        // ✅ Обычный send() при транзакционном producer (transaction-id-prefix) синхронизируется
+        //    с DB-транзакцией: Kafka коммитится после БД. Но это всё ещё best effort, не XA.
+        kafkaTemplate.send("orders", order.getId().toString(), OrderCreatedEvent.from(order));
 
         return order;
-        // Если DB commit упал → Kafka сообщение тоже откатится
+        // Строгая гарантия "событие ⇔ запись в БД" — только через Transactional Outbox
     }
 }
 ```

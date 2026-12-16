@@ -62,7 +62,11 @@ log.debug("User data: " + user.toString());  // toString() всегда вызы
 
 ```java
 log.debug("User {} created order {}", userId, orderId);
-log.debug("Expensive: {}", () -> heavyComputation());  // lazy (если поддерживается)
+
+// Ленивое вычисление дорогого аргумента — SLF4J 2.x fluent API
+log.atDebug().addArgument(() -> heavyComputation()).log("Expensive: {}");
+// SLF4J 1.x: if (log.isDebugEnabled()) { log.debug("Expensive: {}", heavyComputation()); }
+// ❌ log.debug("{}", () -> ...) — в SLF4J выведет toString() лямбды, а не результат
 ```
 
 ---
@@ -143,7 +147,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(req, res);
         } finally {
-            MDC.clear();  // обязательно — thread pool reuse
+            MDC.remove("requestId");  // обязательно — поток вернётся в пул и унесёт значение
         }
     }
 }

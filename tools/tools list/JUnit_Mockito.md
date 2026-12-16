@@ -191,9 +191,10 @@ verify(repo).save(argThat(o -> o.getTotal().signum() > 0));
 ### ❌ Смешивать matchers и реальные значения
 
 ```java
-when(repo.find(1L, anyString())).thenReturn(...);  // OK — все matchers или все literal
-when(repo.find(1L, "x")).thenReturn(...);           // OK
-// when(repo.find(any(), "x")) — только any() для обоих если один matcher
+when(repo.find(eq(1L), anyString())).thenReturn(order); // ✅ все аргументы — matchers
+when(repo.find(1L, "x")).thenReturn(order);             // ✅ все аргументы — значения
+// when(repo.find(1L, anyString()))  // ❌ InvalidUseOfMatchersException:
+//                                   //    смешивать нельзя — оборачивай значения в eq()
 ```
 
 ---

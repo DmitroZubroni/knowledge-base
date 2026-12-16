@@ -44,8 +44,8 @@
 
 | Тип | Название | Примеры |
 |-----|----------|---------|
-| **gTLD** | Generic Top Level Domain — не привязаны к стране | `.com`, `.org`, `.edu`, `.ai` |
-| **ccTLD** | Country Code TLD — привязаны к стране | `.ru`, `.us`, `.uk`, `.de` |
+| **gTLD** | Generic Top Level Domain — не привязаны к стране | `.com`, `.org`, `.net`, `.dev` |
+| **ccTLD** | Country Code TLD — привязаны к стране | `.ru`, `.us`, `.uk`, `.de` (и `.ai`, `.io` — формально тоже ccTLD) |
 
 ---
 
@@ -99,7 +99,7 @@
 |-----|----------|-----------|
 | **Recursive** (Рекурсивный) | "Дай мне IP wiki.merionet.ru" — сервер сам обходит иерархию | Клиент → Resolver |
 | **Iterative** (Итеративный) | "Дай IP или скажи к кому идти дальше" | Resolver → Root/TLD |
-| **Inverse** (Обратный) | "Какой домен у IP 123.45.67.89?" | Специальные случаи |
+| **Reverse** (Обратный, PTR) | "Какой домен у IP 123.45.67.89?" → запрос к `89.67.45.123.in-addr.arpa` | Почтовые серверы, логи, диагностика |
 
 ```
 Клиент ──── Recursive ────► Resolver
@@ -132,10 +132,10 @@
 ipconfig /flushdns
 
 # macOS
-sudo dscacheutil -flushcache
+sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
 
-# Linux
-sudo systemd-resolve --flush-caches
+# Linux (systemd-resolved)
+sudo resolvectl flush-caches
 ```
 
 ---
@@ -154,6 +154,29 @@ wiki . merionet . ru
 > **3 домена**: `ru` (1-й уровень) + `merionet` (2-й уровень) + `wiki` (3-й уровень / субдомен)
 
 ---
+
+## Типы DNS-записей
+
+| Запись | Что хранит | Пример |
+|--------|-----------|--------|
+| **A** | IPv4-адрес | `example.com → 93.184.215.14` |
+| **AAAA** | IPv6-адрес | `example.com → 2606:2800:21f:cb07::1` |
+| **CNAME** | Псевдоним на другое имя | `www.example.com → example.com` |
+| **MX** | Почтовый сервер домена (с приоритетом) | `10 mail.example.com` |
+| **TXT** | Произвольный текст: SPF, DKIM, подтверждение владения | `v=spf1 include:_spf.google.com ~all` |
+| **NS** | Авторитативные серверы зоны | `ns1.example.com` |
+| **PTR** | Обратная запись IP → имя | `14.215.184.93.in-addr.arpa → example.com` |
+| **SRV** | Хост и порт сервиса | `_sip._tcp.example.com` |
+
+```bash
+dig example.com A +short        # IP
+dig example.com MX               # почтовые серверы
+dig -x 93.184.215.14             # обратный запрос
+nslookup example.com 1.1.1.1     # через конкретный resolver
+```
+
+> [!warning] CNAME нельзя на корень домена
+> На `example.com` (apex) CNAME запрещён — там уже есть NS/SOA. DNS-провайдеры обходят это своими «ALIAS/ANAME»-записями.
 
 ## DNS и протоколы
 

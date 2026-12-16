@@ -217,7 +217,7 @@ public class Employee {
 ```java
 public class BankAccount {
     private String owner;
-    private double balance;  // нельзя напрямую изменить снаружи
+    private double balance;  // нельзя напрямую изменить снаружи (для денег в реальном коде — BigDecimal)
 
     public BankAccount(String owner, double initialBalance) {
         this.owner = owner;

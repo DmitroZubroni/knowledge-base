@@ -10,7 +10,8 @@
 ## 🔹 Примитивные типы данных
 
 > [!note] Определение
-> Примитивные типы — базовые типы данных Java, хранятся в **стеке** напрямую (не как объекты).
+> Примитивные типы — базовые типы данных Java: хранят **само значение**, а не ссылку на объект.
+> Локальная переменная-примитив лежит в стеке, а поле-примитив — внутри объекта в куче.
 
 ```
 Тип       Размер    Диапазон                        Пример
@@ -22,7 +23,7 @@ long      8 байт    ±9.2 × 10¹⁸                     long l = 100L;
 float     4 байта   ~±3.4 × 10³⁸ (7 знаков)         float f = 3.14F;
 double    8 байт    ~±1.7 × 10³⁰⁸ (15 знаков)       double d = 3.14;
 char      2 байта   '\u0000' … '\uFFFF'              char c = 'A';
-boolean   1 бит     true / false                    boolean flag = true;
+boolean   не задан  true / false (обычно 1 байт)    boolean flag = true;
 ```
 
 > [!warning] Подводные камни
@@ -30,6 +31,35 @@ boolean   1 бит     true / false                    boolean flag = true;
 > - `float` требует суффикс `F`: `float f = 3.14F;` иначе присвоится `double`
 > - `char` — это **число** от 0 до 65535, можно складывать: `'A' + 1 == 'B'`
 > - Деление `int / int` = `int`: `5 / 2 == 2` (не 2.5!)
+
+### Дробные числа и деньги
+
+`float`/`double` хранят число в **двоичной** дроби — большинство десятичных дробей (0.1, 0.2) представимы лишь приближённо.
+
+```java
+System.out.println(0.1 + 0.2);            // 0.30000000000000004
+System.out.println(0.1 + 0.2 == 0.3);     // false
+System.out.println(1.10 - 1.00);          // 0.10000000000000009
+
+// ✅ Деньги — BigDecimal (создавать из строки или valueOf, НЕ из double)
+BigDecimal a = new BigDecimal("0.1");
+BigDecimal b = BigDecimal.valueOf(0.2);   // valueOf(double) идёт через Double.toString → "0.2"
+System.out.println(a.add(b));             // 0.3
+System.out.println(new BigDecimal(0.1));  // ❌ 0.1000000000000000055511151231257827...
+
+// Сравнение — compareTo, а не equals (equals учитывает scale)
+new BigDecimal("2.0").equals(new BigDecimal("2.00"));        // false
+new BigDecimal("2.0").compareTo(new BigDecimal("2.00")) == 0; // true
+
+// Деление — всегда с округлением, иначе ArithmeticException на 1/3
+BigDecimal third = BigDecimal.ONE.divide(new BigDecimal("3"), 2, RoundingMode.HALF_UP); // 0.33
+
+// Альтернатива — long в минимальных единицах (копейках/центах)
+long priceCents = 1999;                   // 19.99
+```
+
+> [!warning] Правило
+> `double` — для измерений и вычислений (физика, статистика). Для денег — `BigDecimal` или `long` в копейках. Примеры с `double balance` в учебных конспектах — упрощение.
 
 ---
 

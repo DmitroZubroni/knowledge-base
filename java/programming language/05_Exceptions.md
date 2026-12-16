@@ -204,7 +204,7 @@ try (
 ### Unchecked кастомное исключение
 ```java
 public class InsufficientFundsException extends RuntimeException {
-    private final double amount;
+    private final double amount;   // упрощение: деньги в реальном коде — BigDecimal
     private final double balance;
 
     public InsufficientFundsException(double amount, double balance) {

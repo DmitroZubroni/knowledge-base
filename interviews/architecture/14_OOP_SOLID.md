@@ -15,15 +15,15 @@
 
 ```java
 public class BankAccount {
-    private double balance;  // скрыто
+    private BigDecimal balance = BigDecimal.ZERO;  // скрыто; деньги — не double
 
-    public void deposit(double amount) {
-        if (amount > 0) {
-            balance += amount;
+    public void deposit(BigDecimal amount) {
+        if (amount.signum() > 0) {      // инвариант: только положительные суммы
+            balance = balance.add(amount);
         }
     }
 
-    public double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 }

@@ -733,7 +733,9 @@ save 60 10000
 
 # AOF
 appendonly yes
-appendfsync everysec  # fsync каждую секунду — баланс скорость/надёжность
+# fsync каждую секунду — баланс скорость/надёжность
+# (в redis.conf комментарий — только с начала строки)
+appendfsync everysec
 # appendfsync always   # fsync на каждую команду — медленно но надёжно
 # appendfsync no       # fsync по усмотрению OS — быстро но риск потери
 ```

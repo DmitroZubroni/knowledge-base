@@ -59,7 +59,7 @@ UserService ──►        │ Partition 2: [0..N] │    ──► AnalyticsS
 
 **Broker** — сервер Kafka. Хранит партиции. В кластере обычно 3+ брокеров.
 
-**ZooKeeper / KRaft** — хранит метаданные кластера (какой брокер — лидер для партиции). KRaft (Kafka Raft) — встроенная замена ZooKeeper с Kafka 3.x.
+**KRaft / ZooKeeper** — хранение метаданных кластера (какой брокер — лидер для партиции). KRaft (Kafka Raft) — встроенный механизм на контроллерах самой Kafka: production-ready с 3.3, а в Kafka 4.0 (2025) ZooKeeper удалён полностью.
 
 ---
 
@@ -112,7 +112,7 @@ Group "billing" с 5 consumers:
 ```
 
 > [!note] Правило масштабирования
-> Максимальный параллелизм = количество партиций. Consumers > partitions — лишние простаивают. Хочешь больше параллелизма — увеличивай количество партиций (но это необратимо!).
+> Максимальный параллелизм = количество партиций. Consumers > partitions — лишние простаивают. Хочешь больше параллелизма — увеличивай количество партиций (но это необратимо, а `hash(key) % partitions` поменяется → новые сообщения ключа пойдут в другую партицию, порядок между старыми и новыми не гарантирован).
 
 ### Rebalancing — когда перераспределяются партиции
 
@@ -121,7 +121,7 @@ Rebalancing происходит при:
 - Consumer покидает группу (или упал)
 - Partition'ов стало больше
 
-**Проблема rebalancing:** во время него **все consumers в группе приостанавливают** чтение. Это Stop-the-World для группы.
+**Проблема rebalancing:** в классическом (eager) протоколе на время rebalance **все consumers группы** отдают партиции и останавливают чтение — Stop-the-World для группы. Cooperative-протокол переносит только затронутые партиции, а новый протокол групп (KIP-848, `group.protocol=consumer`, GA в Kafka 4.0) считает назначение на брокере и тоже обходится без общей остановки.
 
 **Стратегии назначения партиций:**
 ```
@@ -133,8 +133,12 @@ CooperativeStickyAssignor — incremental rebalancing, только затрон
 ```
 
 ```yaml
-spring.kafka.consumer.partition-assignment-strategy:
-  org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+# отдельного свойства Spring Boot нет — передаём как свойство клиента Kafka
+spring:
+  kafka:
+    consumer:
+      properties:
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
 ```
 
 ---
@@ -276,7 +280,7 @@ public ConsumerFactory<String, Object> consumerFactory() {
 ```
 
 > [!warning] Exactly-once — не серебряная пуля
-> - Значительный overhead по производительности (~30-50%)
+> - Дополнительные накладные расходы: координатор транзакций, маркеры коммита, задержка до коммита для read_committed-читателей
 > - Работает только внутри Kafka (produce + consume в рамках одного кластера)
 > - Не покрывает внешние системы (БД, HTTP вызовы)
 > - **Рекомендация:** at-least-once + idempotent consumer — проще и надёжнее в большинстве случаев
@@ -299,9 +303,10 @@ acks=1 — leader подтвердил
 acks=all (или acks=-1) — все ISR реплики подтвердили
   Producer → Broker (leader) → Followers → ✓ ack
   Максимальная надёжность, немного медленнее
+  С Kafka 3.0 — значение по умолчанию у producer
 ```
 
-**ISR (In-Sync Replicas)** — реплики, которые не отстают от лидера. `acks=all` гарантирует что все ISR подтвердили запись.
+**ISR (In-Sync Replicas)** — реплики, которые не отстают от лидера. `acks=all` гарантирует, что все ISR подтвердили запись. Но если в ISR остался один лидер, «все» = один → поэтому нужен ещё `min.insync.replicas=2` на топике: при меньшем ISR запись с `acks=all` получит ошибку вместо тихого риска потери.
 
 ### Batching и производительность
 
@@ -318,8 +323,8 @@ config.put(ProducerConfig.BUFFER_MEMORY_CONFIG, 33554432); // буфер 32MB
 ### Idempotent Producer
 
 ```java
-config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
-// Автоматически включает: acks=all, retries=MAX_INT, max.in.flight=5
+config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);   // с Kafka 3.0 включено по умолчанию
+// Требует: acks=all, retries > 0, max.in.flight.requests.per.connection <= 5
 // Каждое сообщение получает sequence number
 // Broker отбрасывает дубликаты при retry
 ```
@@ -357,8 +362,10 @@ key=user-3: event5
 ```
 
 ```properties
-cleanup.policy=compact        # вместо delete
-min.cleanable.dirty.ratio=0.5 # начать compaction когда 50% записей — дубликаты ключей
+# вместо delete (в .properties комментарий — только целой строкой)
+cleanup.policy=compact
+# начать compaction, когда 50% лога — устаревшие значения ключей
+min.cleanable.dirty.ratio=0.5
 ```
 
 **Когда использовать compaction:** "changelog" топики где важно последнее состояние (профили пользователей, конфигурация), CDC (Change Data Capture) из БД через Debezium.
@@ -380,12 +387,17 @@ Broker 1 упал → Kafka выбирает нового лидера из ISR 
 ```
 
 **Recommended settings для продакшена:**
-```yaml
-replication.factor: 3           # 3 копии данных
-min.insync.replicas: 2          # минимум 2 реплики в ISR для записи
-acks: all                        # ждать подтверждения от всех ISR
-unclean.leader.election: false   # не выбирать лидера из отставших реплик
+```text
+Топик / брокер:
+  replication.factor=3                    3 копии данных
+  min.insync.replicas=2                   запись с acks=all требует минимум 2 реплики в ISR
+  unclean.leader.election.enable=false    не выбирать лидера из отставших реплик (default)
+Producer:
+  acks=all                                ждать подтверждения от всех ISR (default с 3.0)
+  enable.idempotence=true                 без дубликатов при retry (default с 3.0)
 ```
+
+RF=3 + min.insync.replicas=2 переживает падение одного брокера без потери данных и без остановки записи.
 
 ---
 
@@ -559,7 +571,7 @@ public ConcurrentMessageListenerContainer<String, OrderCreatedEvent> orderContai
 }
 ```
 
-### Транзакционная отправка (Outbox Pattern)
+### Отправка внутри DB-транзакции (и почему нужен Outbox)
 
 ```java
 @Service
@@ -694,8 +706,10 @@ Command → Kafka → Event Store (все события как source of truth)
    Kafka оптимизирован для маленьких сообщений. Большие файлы → храни в S3,
    в Kafka отправляй только ссылку
 
-❌ enable.auto.commit=true в продакшене
-   Риск потери сообщений. Всегда manual commit с явным acknowledge()
+❌ enable.auto.commit=true при асинхронной обработке
+   Offset закоммитится до того, как обработка закончилась → потеря при падении.
+   Spring Kafka по умолчанию уже выключает auto commit и коммитит после обработки
+   (AckMode.BATCH); manual acknowledge() — когда нужен точный контроль
 
 ❌ Не следить за Consumer Lag
    Lag растёт незаметно → в какой-то момент consumer катастрофически отстаёт
@@ -716,10 +730,10 @@ Kafka = распределённый append-only log
 Партиции и масштабирование:
   key → hash → одна партиция → порядок гарантирован для ключа
   Consumers ≤ partitions. Хочешь больше параллелизма → больше партиций
-  CooperativeStickyAssignor — лучшая стратегия rebalancing
+  CooperativeStickyAssignor / новый протокол групп (Kafka 4.0) — без Stop-the-World
 
 Offset Management:
-  enable.auto.commit=false + ack.acknowledge() после обработки
+  commit offset после обработки (Spring Kafka делает это по умолчанию)
   auto.offset.reset: earliest (новый consumer) / latest (только свежие)
 
 Гарантии доставки:

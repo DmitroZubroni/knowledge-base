@@ -67,8 +67,8 @@ get("apple")     →  hash("apple") → 92029210 % 16 = 10  →  return table[10
 
 ```java
 // Стандартные типы — hashCode() уже реализован
-"hello".hashCode()             // 99162322
-Integer.valueOf(42).hashCode() // 42 (у примитива int методов нет)
+"hello".hashCode();             // 99162322
+Integer.valueOf(42).hashCode(); // 42 (у примитива int методов нет)
 
 // Свой класс — нужно переопределить hashCode() И equals()
 class User {

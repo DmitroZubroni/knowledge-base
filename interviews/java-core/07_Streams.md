@@ -216,7 +216,7 @@ Arrays.stream(words).forEach(w -> freq2.merge(w, 1, Integer::sum));
 
 ## 🔹 Функциональные интерфейсы — что спрашивают
 
-```java
+```text
 // Четыре основных
 Function<T, R>    — T → R          apply(t)
 Predicate<T>      — T → boolean    test(t)
@@ -243,10 +243,10 @@ times2.compose(plus10).apply(5); // (5+10)*2 = 30 — сначала plus10, п�
 Predicate<String> long5  = s -> s.length() > 5;
 Predicate<String> startsA = s -> s.startsWith("A");
 
-long5.and(startsA)      // И
-long5.or(startsA)       // ИЛИ
-long5.negate()          // НЕ
-Predicate.not(String::isEmpty) // Java 11+, для метод-ссылок
+long5.and(startsA);      // И
+long5.or(startsA);       // ИЛИ
+long5.negate();          // НЕ
+Predicate.not(String::isEmpty); // Java 11+, для метод-ссылок
 ```
 
 ---
@@ -255,8 +255,8 @@ Predicate.not(String::isEmpty) // Java 11+, для метод-ссылок
 
 ```java
 // Создание
-list.parallelStream()
-list.stream().parallel()
+list.parallelStream();
+list.stream().parallel();
 ```
 
 **Когда параллельный Stream БЫСТРЕЕ обычного:**
@@ -308,24 +308,24 @@ try {
 
 ```java
 // Создание
-Optional.of(value)          // NPE если null
-Optional.ofNullable(value)  // safe
-Optional.empty()
+Optional.of(value);          // NPE если null
+Optional.ofNullable(value);  // safe
+Optional.empty();
 
 // Получение
-opt.orElse("default")                    // всегда вычисляется!
-opt.orElseGet(() -> computeDefault())    // только если empty (lazy)
-opt.orElseThrow(() -> new Ex())
-opt.get()  // ❌ NoSuchElementException если empty
+opt.orElse("default");                    // всегда вычисляется!
+opt.orElseGet(() -> computeDefault());    // только если empty (lazy)
+opt.orElseThrow(() -> new Ex());
+opt.get();  // ❌ NoSuchElementException если empty
 
 // Трансформация без get()
-opt.map(String::toUpperCase)             // String → String
-opt.flatMap(s -> findInDB(s))            // если метод возвращает Optional
-opt.filter(s -> s.length() > 3)
+opt.map(String::toUpperCase);             // String → String
+opt.flatMap(s -> findInDB(s));            // если метод возвращает Optional
+opt.filter(s -> s.length() > 3);
 
 // Действия
-opt.ifPresent(s -> save(s))
-opt.ifPresentOrElse(s -> save(s), () -> log("empty")) // Java 9+
+opt.ifPresent(s -> save(s));
+opt.ifPresentOrElse(s -> save(s), () -> log("empty")); // Java 9+
 ```
 
 **Антипаттерны Optional:**
@@ -356,7 +356,7 @@ void process() { process(null); }
 
 ## 🔹 Ссылки на методы — четыре вида
 
-```java
+```text
 // 1. Статический метод
 Integer::parseInt         ≡  s -> Integer.parseInt(s)
 Math::max                 ≡  (a, b) -> Math.max(a, b)

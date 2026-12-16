@@ -259,8 +259,8 @@ public CompletableFuture<DashboardData> buildDashboard(long userId) {
 ## 🔹 get() vs join()
 
 ```java
-future.get()   // бросает checked: InterruptedException, ExecutionException
-future.join()  // бросает unchecked: CompletionException
+future.get();   // бросает checked: InterruptedException, ExecutionException
+future.join();  // бросает unchecked: CompletionException
 ```
 
 `join()` удобнее в лямбдах и стримах, где checked exceptions неудобны.

@@ -303,8 +303,8 @@ int primitive = wrapped.intValue();
 // Полезные методы обёрток
 Integer.parseInt("42");          // "42" → 42
 Integer.toString(42);            // 42 → "42"
-Integer.MAX_VALUE;               // 2147483647
-Integer.MIN_VALUE;               // -2147483648
+int max = Integer.MAX_VALUE;     // 2147483647
+int min = Integer.MIN_VALUE;     // -2147483648
 Integer.toBinaryString(10);      // "1010"
 Integer.toHexString(255);        // "ff"
 Double.parseDouble("3.14");      // "3.14" → 3.14

@@ -108,12 +108,12 @@ n %= 4;   // n = 2
 ### Сравнения (возвращают boolean)
 ```java
 int a = 5, b = 10;
-a == b   // false
-a != b   // true
-a > b    // false
-a < b    // true
-a >= 5   // true
-a <= 4   // false
+System.out.println(a == b);  // false
+System.out.println(a != b);  // true
+System.out.println(a > b);   // false
+System.out.println(a < b);   // true
+System.out.println(a >= 5);  // true
+System.out.println(a <= 4);  // false
 ```
 
 > [!warning] Подводные камни
@@ -123,9 +123,9 @@ a <= 4   // false
 ### Логические
 ```java
 boolean a = true, b = false;
-a && b   // false  (И — оба true)
-a || b   // true   (ИЛИ — хотя бы один true)
-!a       // false  (НЕ)
+System.out.println(a && b);  // false  (И — оба true)
+System.out.println(a || b);  // true   (ИЛИ — хотя бы один true)
+System.out.println(!a);      // false  (НЕ)
 
 // Short-circuit: правая часть не вычисляется если результат уже известен
 String s = null;
@@ -181,29 +181,29 @@ String mixed = "Age: " + 25;             // "Age: 25" (int → String автом
 ```java
 String s = "  Hello, World!  ";
 
-s.length()                    // 17 — длина строки
-s.trim()                      // "Hello, World!" — убрать пробелы по краям
-s.strip()                     // "Hello, World!" — Unicode-совместимый trim
-s.toUpperCase()               // "  HELLO, WORLD!  "
-s.toLowerCase()               // "  hello, world!  "
-s.isBlank()                   // false — пустая или только пробелы
-s.isEmpty()                   // false — длина == 0
+s.length();                    // 17 — длина строки
+s.trim();                      // "Hello, World!" — убрать пробелы по краям
+s.strip();                     // "Hello, World!" — Unicode-совместимый trim
+s.toUpperCase();               // "  HELLO, WORLD!  "
+s.toLowerCase();               // "  hello, world!  "
+s.isBlank();                   // false — пустая или только пробелы
+s.isEmpty();                   // false — длина == 0
 
 String clean = "Hello, World!";
-clean.equals("hello, world!") // false — регистрозависимо
-clean.equalsIgnoreCase("hello, world!") // true
-clean.contains("World")       // true
-clean.startsWith("Hello")     // true
-clean.endsWith("!")           // true
-clean.indexOf("o")            // 4 — первое вхождение
-clean.lastIndexOf("o")        // 8 — последнее вхождение
-clean.replace("World", "Java") // "Hello, Java!"
-clean.substring(7)             // "World!" — с индекса 7 до конца
-clean.substring(7, 12)         // "World" — с 7 до 12 (не включая)
-clean.split(", ")              // ["Hello", "World!"]
-clean.charAt(0)                // 'H'
-clean.toCharArray()            // ['H','e','l','l','o',...]
-String.valueOf(42)             // "42" — число в строку
+clean.equals("hello, world!"); // false — регистрозависимо
+clean.equalsIgnoreCase("hello, world!"); // true
+clean.contains("World");       // true
+clean.startsWith("Hello");     // true
+clean.endsWith("!");           // true
+clean.indexOf("o");            // 4 — первое вхождение
+clean.lastIndexOf("o");        // 8 — последнее вхождение
+clean.replace("World", "Java"); // "Hello, Java!"
+clean.substring(7);             // "World!" — с индекса 7 до конца
+clean.substring(7, 12);         // "World" — с 7 до 12 (не включая)
+clean.split(", ");              // ["Hello", "World!"]
+clean.charAt(0);                // 'H'
+clean.toCharArray();            // ['H','e','l','l','o',...]
+String.valueOf(42);             // "42" — число в строку
 ```
 
 > [!warning] Подводные камни

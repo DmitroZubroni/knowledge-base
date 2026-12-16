@@ -447,9 +447,9 @@ MinMax minMax = numbers.stream()
 
 ```java
 // Создание
-IntStream.of(1, 2, 3, 4, 5)
-IntStream.range(0, 10)        // [0, 10)
-IntStream.rangeClosed(1, 10)  // [1, 10]
+IntStream.of(1, 2, 3, 4, 5);
+IntStream.range(0, 10);        // [0, 10)
+IntStream.rangeClosed(1, 10);  // [1, 10]
 
 // Специальные операции (нет в обычном Stream) — каждая терминальная, стрим нужен новый
 int sum     = IntStream.rangeClosed(1, 10).sum();                   // 55
@@ -484,8 +484,8 @@ List<Integer> list = IntStream.range(1, 6)
 
 ```java
 // Создание
-list.parallelStream()
-list.stream().parallel()
+list.parallelStream();
+list.stream().parallel();
 
 // Пример
 long count = LongStream.rangeClosed(1, 1_000_000)

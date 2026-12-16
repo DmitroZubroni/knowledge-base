@@ -439,11 +439,11 @@ List<Integer> rightSideView(TreeNode root) {
 ```java
 // TreeMap / TreeSet — Red-Black Tree под капотом
 TreeMap<Integer, String> map = new TreeMap<>();
-map.firstKey() / map.lastKey()         // min/max — O(log n)
-map.floorKey(4) / map.ceilingKey(4)    // ближайший ≤4 / ≥4
-map.headMap(5) / map.tailMap(5)        // всё <5 / всё ≥5
-map.subMap(3, 7)                       // [3, 7)
-map.pollFirstEntry() / map.pollLastEntry() // удалить и вернуть крайний
+map.firstKey();  map.lastKey();         // min / max — O(log n)
+map.floorKey(4); map.ceilingKey(4);     // ближайший ≤4 / ≥4
+map.headMap(5);  map.tailMap(5);        // всё <5 / всё ≥5
+map.subMap(3, 7);                       // [3, 7)
+map.pollFirstEntry(); map.pollLastEntry(); // удалить и вернуть крайний
 ```
 
 ---

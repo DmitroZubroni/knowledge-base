@@ -37,10 +37,10 @@ numbers.stream().filter(Objects::nonNull);
 
 ```java
 // Лямбда                              Ссылка на метод
-s -> Integer.parseInt(s)           →   Integer::parseInt
-n -> String.valueOf(n)             →   String::valueOf
-s -> Objects.isNull(s)             →   Objects::isNull
-(a, b) -> Math.max(a, b)           →   Math::max
+// s -> Integer.parseInt(s)           →   Integer::parseInt
+// n -> String.valueOf(n)             →   String::valueOf
+// s -> Objects.isNull(s)             →   Objects::isNull
+// (a, b) -> Math.max(a, b)           →   Math::max
 
 // Применение
 Function<String, Integer> parse = Integer::parseInt;
@@ -59,9 +59,9 @@ nums.stream()
 
 ```java
 // Лямбда                              Ссылка на метод
-s -> System.out.println(s)         →   System.out::println
-s -> myLogger.log(s)               →   myLogger::log
-s -> prefix.concat(s)              →   prefix::concat
+// s -> System.out.println(s)         →   System.out::println
+// s -> myLogger.log(s)               →   myLogger::log
+// s -> prefix.concat(s)              →   prefix::concat
 
 // Применение
 PrintStream out = System.out;
@@ -79,10 +79,10 @@ events.forEach(logger::info); // вызываем info на конкретном
 
 ```java
 // Лямбда                              Ссылка на метод
-s -> s.toUpperCase()               →   String::toUpperCase
-s -> s.isEmpty()                   →   String::isEmpty
-s -> s.length()                    →   String::length
-(s1, s2) -> s1.compareTo(s2)       →   String::compareTo
+// s -> s.toUpperCase()               →   String::toUpperCase
+// s -> s.isEmpty()                   →   String::isEmpty
+// s -> s.length()                    →   String::length
+// (s1, s2) -> s1.compareTo(s2)       →   String::compareTo
 
 // Как это работает:
 // String::toUpperCase  эквивалентно  (String s) -> s.toUpperCase()
@@ -124,9 +124,9 @@ words.stream()
 
 ```java
 // Лямбда                              Ссылка на метод
-() -> new ArrayList<>()            →   ArrayList::new
-s -> new StringBuilder(s)          →   StringBuilder::new
-(k, v) -> new AbstractMap.SimpleEntry<>(k, v) → AbstractMap.SimpleEntry::new
+// () -> new ArrayList<>()            →   ArrayList::new
+// s -> new StringBuilder(s)          →   StringBuilder::new
+// (k, v) -> new AbstractMap.SimpleEntry<>(k, v) → AbstractMap.SimpleEntry::new
 
 // Применение
 Supplier<ArrayList<String>> listFactory = ArrayList::new;
@@ -159,17 +159,17 @@ List<StringBuilder> builders = names.stream()
 
 ```java
 // ✅ Хорошо — ссылка читается лучше чем лямбда
-names.stream().map(String::toUpperCase)
-names.stream().forEach(System.out::println)
-numbers.stream().filter(Objects::nonNull)
+names.stream().map(String::toUpperCase);
+names.stream().forEach(System.out::println);
+numbers.stream().filter(Objects::nonNull);
 
-// ❌ Плохо — лямбда читается лучше
+// ✅ Тоже хорошо — здесь лямбда читается лучше
 // Если лямбда сложнее одного вызова — пиши лямбду
-names.stream().map(s -> s.trim().toLowerCase())  // лучше чем пытаться уместить в ссылку
-names.stream().filter(s -> s.length() > 3 && s.startsWith("A")) // тоже лямбда
+names.stream().map(s -> s.trim().toLowerCase());  // лучше чем пытаться уместить в ссылку
+names.stream().filter(s -> s.length() > 3 && s.startsWith("A")); // тоже лямбда
 
 // ❌ Плохо — ссылка неочевидна
-list.stream().map(this::complexTransform)  // что делает complexTransform? не ясно из контекста
+list.stream().map(this::complexTransform);  // что делает complexTransform? не ясно из контекста
 // Лучше оставить лямбду с описательным именем переменной или комментарием
 ```
 

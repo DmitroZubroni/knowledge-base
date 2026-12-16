@@ -52,14 +52,14 @@ Deque — это **три структуры в одном**:
 
 ```java
 // Как Queue (FIFO):
-deque.offer(e)  == deque.offerLast(e)   // добавить в хвост
-deque.poll()    == deque.pollFirst()    // извлечь из головы
-deque.peek()    == deque.peekFirst()    // посмотреть голову
+deque.offer(e);   // = offerLast(e)   — добавить в хвост
+deque.poll();     // = pollFirst()    — извлечь из головы
+deque.peek();     // = peekFirst()    — посмотреть голову
 
 // Как Stack (LIFO):
-deque.push(e)   == deque.addFirst(e)    // положить на вершину стека
-deque.pop()     == deque.removeFirst()  // снять с вершины стека
-deque.peek()    == deque.peekFirst()    // посмотреть вершину
+deque.push(e);    // = addFirst(e)    — положить на вершину стека
+deque.pop();      // = removeFirst()  — снять с вершины стека
+deque.peek();     // = peekFirst()    — посмотреть вершину
 ```
 
 ---

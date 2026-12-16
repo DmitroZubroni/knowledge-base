@@ -194,17 +194,17 @@ ThreadPoolExecutor executor = new ThreadPoolExecutor(
 
 ```java
 // AbortPolicy (по умолчанию) — бросить RejectedExecutionException
-new ThreadPoolExecutor.AbortPolicy()
+new ThreadPoolExecutor.AbortPolicy();
 
 // CallerRunsPolicy — выполнить задачу в потоке, который вызвал submit()
 // Это замедляет отправителя и тем самым регулирует поток задач (back-pressure)
-new ThreadPoolExecutor.CallerRunsPolicy()
+new ThreadPoolExecutor.CallerRunsPolicy();
 
 // DiscardPolicy — молча выбросить задачу
-new ThreadPoolExecutor.DiscardPolicy()
+new ThreadPoolExecutor.DiscardPolicy();
 
 // DiscardOldestPolicy — выбросить самую старую задачу из очереди, принять новую
-new ThreadPoolExecutor.DiscardOldestPolicy()
+new ThreadPoolExecutor.DiscardOldestPolicy();
 ```
 
 > [!tip] CallerRunsPolicy — лучший выбор для back-pressure

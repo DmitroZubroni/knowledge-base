@@ -578,10 +578,10 @@ public class ReportService {
 `ObjectProvider<T>` — ленивый, не бросает исключений при отсутствии бина, поддерживает несколько реализаций:
 
 ```java
-pdfRenderer.getIfAvailable()          // null если нет
-pdfRenderer.getIfAvailable(defaultFn) // default supplier если нет
-pdfRenderer.ifAvailable(consumer)     // выполнить если есть
-pdfRenderer.stream()                  // все реализации как Stream
+pdfRenderer.getIfAvailable();          // null если нет
+pdfRenderer.getIfAvailable(defaultFn); // default supplier если нет
+pdfRenderer.ifAvailable(consumer);     // выполнить если есть
+pdfRenderer.stream();                  // все реализации как Stream
 ```
 
 ---

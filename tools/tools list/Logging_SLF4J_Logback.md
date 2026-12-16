@@ -162,7 +162,9 @@ Pattern: `[%X{requestId}]`
 ### ❌ Логировать и бросать
 
 ```java
-catch (Exception e) {
+try {
+    process(order);
+} catch (Exception e) {
     log.error("Failed", e);
     throw e;  // GlobalHandler тоже залогирует — дубль
 }
@@ -171,7 +173,9 @@ catch (Exception e) {
 ### ✅ Один уровень ответственности
 
 ```java
-catch (Exception e) {
+try {
+    process(order);
+} catch (Exception e) {
     throw new OrderProcessingException("Failed to process", e);  // log в handler
 }
 ```
@@ -179,7 +183,9 @@ catch (Exception e) {
 ### ❌ Проглотить
 
 ```java
-catch (Exception e) {
+try {
+    process(order);
+} catch (Exception e) {
     log.error("oops");  // без stack trace, без rethrow
 }
 ```

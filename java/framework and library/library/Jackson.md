@@ -65,14 +65,19 @@ public class User {
 ```
 
 ```java
-@JsonSerialize(using = MoneySerializer.class)
-@JsonDeserialize(using = MoneyDeserializer.class)
-private Money balance;
+public class User {
+    private final Long id;
+    private final String email;
 
-@JsonCreator
-public User(@JsonProperty("id") Long id, @JsonProperty("email") String email) {
-    this.id = id;
-    this.email = email;
+    @JsonSerialize(using = MoneySerializer.class)
+    @JsonDeserialize(using = MoneyDeserializer.class)
+    private Money balance;
+
+    @JsonCreator  // Jackson создаст объект через этот конструктор (поля final, сеттеров нет)
+    public User(@JsonProperty("id") Long id, @JsonProperty("email") String email) {
+        this.id = id;
+        this.email = email;
+    }
 }
 ```
 

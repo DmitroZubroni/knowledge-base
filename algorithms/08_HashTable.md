@@ -27,9 +27,9 @@ key "dog" → hash("dog") = 7 → bucket[7] = "value"
 
 ```java
 // Java вычисляет hashCode() для каждого объекта
-"hello".hashCode()            // 99162322
-Integer.valueOf(42).hashCode() // 42 (у примитива int методов нет)
-Integer.hashCode(42)           // 42 — статический вариант без boxing
+"hello".hashCode();            // 99162322
+Integer.valueOf(42).hashCode(); // 42 (у примитива int методов нет)
+Integer.hashCode(42);           // 42 — статический вариант без boxing
 
 // Для пользовательских объектов — переопределяй hashCode()
 class Point {

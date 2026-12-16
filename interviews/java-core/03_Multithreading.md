@@ -38,9 +38,13 @@ NEW → RUNNABLE ⇄ BLOCKED       ← ждёт synchronized монитор
 ## 🔹 synchronized
 
 ```java
-synchronized (lock) { ... }          // монитор — явный объект (рекомендуется)
-public synchronized void method()    // монитор — this
-public static synchronized void m() // монитор — SomeClass.class
+class Account {
+    private final Object lock = new Object();
+
+    void a() { synchronized (lock) { /* ... */ } } // монитор — явный приватный объект (рекомендуется)
+    synchronized void b() { /* ... */ }            // монитор — this
+    static synchronized void c() { /* ... */ }     // монитор — Account.class
+}
 ```
 
 **Реентерабелен** — поток может повторно захватить свой монитор без deadlock.
@@ -88,10 +92,10 @@ counter++;                          // ❌ всё ещё не атомарно! 
 
 ```java
 AtomicInteger counter = new AtomicInteger(0);
-counter.incrementAndGet()           // ++x, возвращает новое
-counter.getAndIncrement()           // x++, возвращает старое
-counter.compareAndSet(5, 10)        // CAS: если 5 → поставить 10
-counter.updateAndGet(x -> x * 2)    // атомарное обновление функцией
+counter.incrementAndGet();           // ++x, возвращает новое
+counter.getAndIncrement();           // x++, возвращает старое
+counter.compareAndSet(5, 10);        // CAS: если 5 → поставить 10
+counter.updateAndGet(x -> x * 2);    // атомарное обновление функцией
 ```
 
 **LongAdder** — для очень высокой конкуренции. Хранит несколько ячеек, каждый поток пишет в свою, итог суммируется при `sum()`. Быстрее AtomicLong при записи, но `sum()` — не мгновенный снимок.
@@ -128,17 +132,17 @@ counter.updateAndGet(x -> x * 2)    // атомарное обновление �
 
 **Когда ReentrantLock вместо synchronized:**
 ```java
-lock.tryLock(500, TimeUnit.MILLISECONDS) // попытка с таймаутом — борьба с deadlock
-lock.lockInterruptibly()                  // можно прервать через interrupt()
-new ReentrantLock(true)                   // fair mode — FIFO, против starvation
+lock.tryLock(500, TimeUnit.MILLISECONDS); // попытка с таймаутом — борьба с deadlock
+lock.lockInterruptibly();                  // можно прервать через interrupt()
+new ReentrantLock(true);                   // fair mode — FIFO, против starvation
 ```
 
 **Правило:** `unlock()` ВСЕГДА в `finally`. Иначе при исключении лок остаётся захваченным навсегда.
 
 **ReentrantReadWriteLock** — несколько читателей параллельно, писатель — эксклюзивно:
 ```java
-readLock.lock()   // много потоков одновременно
-writeLock.lock()  // только один, ждёт всех читателей
+readLock.lock();   // много потоков одновременно
+writeLock.lock();  // только один, ждёт всех читателей
 ```
 Использовать: часто читаем, редко пишем (кэши, справочники).
 
@@ -161,10 +165,10 @@ if (!lock.validate(stamp)) {      // были ли изменения?
 
 **Виды пулов:**
 ```java
-Executors.newFixedThreadPool(n)      // n потоков, unbounded очередь (риск OOM!)
-Executors.newCachedThreadPool()      // динамический, риск тысяч потоков
-Executors.newSingleThreadExecutor()  // строго последовательно
-Executors.newScheduledThreadPool(n)  // расписание
+Executors.newFixedThreadPool(n);      // n потоков, unbounded очередь (риск OOM!)
+Executors.newCachedThreadPool();      // динамический, риск тысяч потоков
+Executors.newSingleThreadExecutor();  // строго последовательно
+Executors.newScheduledThreadPool(n);  // расписание
 ```
 
 **В продакшене** — явный `ThreadPoolExecutor`:
@@ -199,14 +203,14 @@ CompletableFuture.supplyAsync(() -> fetchUser(id), executor)
 // Цепочка
     .thenApply(user -> enrich(user))          // трансформация
     .thenAccept(user -> save(user))            // потребление
-    .exceptionally(ex -> fallback)             // ошибка
+    .exceptionally(ex -> fallback);             // ошибка
 
 // Объединение параллельных запросов
 CompletableFuture.allOf(cf1, cf2, cf3)
-    .thenApply(v -> combine(cf1.join(), cf2.join(), cf3.join()))
+    .thenApply(v -> combine(cf1.join(), cf2.join(), cf3.join()));
 
 // Первый готовый
-CompletableFuture.anyOf(cf1, cf2, cf3)
+CompletableFuture.anyOf(cf1, cf2, cf3);
 ```
 
 **get() vs join():** `get()` бросает checked exceptions, `join()` — unchecked `CompletionException`. В лямбдах удобнее `join()`.

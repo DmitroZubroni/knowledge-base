@@ -133,12 +133,12 @@ Map<K, V> lru = new LinkedHashMap<>(capacity, 0.75f, true) { // true = accessOrd
 **Навигационные методы — главное отличие от HashMap:**
 ```java
 TreeMap<Integer, String> map = new TreeMap<>();
-map.firstKey() / map.lastKey()          // min / max
-map.floorKey(5)                         // наибольший ключ ≤ 5
-map.ceilingKey(5)                       // наименьший ключ ≥ 5
-map.headMap(5) / map.tailMap(5)         // всё < 5 / всё ≥ 5
-map.subMap(3, 7)                        // [3, 7)
-map.pollFirstEntry() / pollLastEntry()  // удалить и вернуть крайний
+map.firstKey();  map.lastKey();         // min / max
+map.floorKey(5);                        // наибольший ключ ≤ 5
+map.ceilingKey(5);                      // наименьший ключ ≥ 5
+map.headMap(5);  map.tailMap(5);        // всё < 5 / всё ≥ 5
+map.subMap(3, 7);                       // [3, 7)
+map.pollFirstEntry(); map.pollLastEntry(); // удалить и вернуть крайний
 ```
 
 **Когда использовать:** нужна Map с отсортированными ключами, поиск ближайшего ключа, работа с диапазонами.
@@ -194,9 +194,9 @@ Deque:  offerFirst/Last, pollFirst/Last
 
 **Атомарные операции** (без доп. синхронизации):
 ```java
-map.putIfAbsent(key, value)
-map.computeIfAbsent(key, k -> new ArrayList<>())
-map.merge(key, 1, Integer::sum)  // подсчёт частоты
+map.putIfAbsent(key, value);
+map.computeIfAbsent(key, k -> new ArrayList<>());
+map.merge(key, 1, Integer::sum);  // подсчёт частоты
 ```
 
 ---

@@ -355,23 +355,12 @@ Map<String, Integer> singleMap = Collections.singletonMap("key", 1);
 > [!warning] Подводные камни
 > - При итерации и удалении из List используй `Iterator` или `removeIf`, иначе `ConcurrentModificationException`
 > - `List.of(...)` — **неизменяемый** список (Java 9+), `add` бросит исключение
-> - HashMap не гарантирует порядок, и порядок может меняться между запусками
+> - HashMap не гарантирует порядок: он зависит от хэшей и может измениться после resize или в другой версии JDK
 
 ```java
-// Безопасное удаление во время итерации
-List<String> list = new ArrayList<>(Arrays.asList("a", "b", "c", "b"));
-
-// ❌ Неправильно — ConcurrentModificationException
-for (String s : list) {
-    if (s.equals("b")) list.remove(s);
-}
-
-// ✅ Правильно — removeIf
-list.removeIf(s -> s.equals("b"));
-
-// ✅ Правильно — Iterator
-Iterator<String> it = list.iterator();
-while (it.hasNext()) {
-    if (it.next().equals("b")) it.remove();
-}
+List<String> list = new ArrayList<>(List.of("a", "b", "c", "b"));
+// for (String s : list) if (s.equals("b")) list.remove(s);  // ❌ ConcurrentModificationException
+list.removeIf(s -> s.equals("b"));                          // ✅
 ```
+
+Подробно (Iterator.remove, обход по индексу с конца) — [[ArrayList]], раздел «Безопасное удаление при итерации».

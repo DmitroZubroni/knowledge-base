@@ -69,18 +69,14 @@ void printPairs(int[] arr) {
 
 ### O(log n) — логарифмическая
 ```java
-// Каждый шаг делит задачу пополам
-int binarySearch(int[] arr, int target) {
-    int lo = 0, hi = arr.length - 1;
-    while (lo <= hi) {
-        int mid = lo + (hi - lo) / 2; // (lo + hi) / 2 переполняется на больших массивах
-        if (arr[mid] == target) return mid;
-        else if (arr[mid] < target) lo = mid + 1;
-        else hi = mid - 1;
-    }
-    return -1;
+// Каждый шаг делит задачу пополам: n → n/2 → n/4 → … → 1  ⇒  log₂ n шагов
+while (lo <= hi) {
+    int mid = lo + (hi - lo) / 2;
+    // ...отбрасываем половину: lo = mid + 1 или hi = mid - 1
 }
 ```
+
+Полная реализация бинарного поиска и его вариации — [[03_Search]].
 
 ---
 

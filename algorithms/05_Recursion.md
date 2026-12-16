@@ -115,19 +115,8 @@ int fib(int n) {
 > Заполняем таблицу результатов **снизу вверх**, без рекурсии. Нет стека вызовов — эффективнее по памяти.
 
 ```java
-// ✅ Bottom-Up DP — O(n) time, O(n) space
+// ✅ Bottom-Up: от базовых случаев вверх, без рекурсии — O(n) time, O(1) space
 int fib(int n) {
-    if (n <= 1) return n;
-    int[] dp = new int[n + 1];
-    dp[0] = 0; dp[1] = 1;
-    for (int i = 2; i <= n; i++) {
-        dp[i] = dp[i - 1] + dp[i - 2];
-    }
-    return dp[n];
-}
-
-// ✅ Оптимизация по памяти — O(1) space
-int fibOptimal(int n) {
     if (n <= 1) return n;
     int prev2 = 0, prev1 = 1;
     for (int i = 2; i <= n; i++) {
@@ -138,6 +127,8 @@ int fibOptimal(int n) {
     return prev1;
 }
 ```
+
+Таблица `dp[]`, переход от мемоизации к табуляции и другие задачи DP — [[12_Greedy_DP]].
 
 ---
 

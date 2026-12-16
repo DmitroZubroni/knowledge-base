@@ -60,6 +60,7 @@ public class Application {
 **BOM** — управление версиями зависимостей.
 
 ```xml
+<!-- подключение BOM Spring Boot без spring-boot-starter-parent -->
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -72,6 +73,8 @@ public class Application {
     </dependencies>
 </dependencyManagement>
 ```
+
+Как работает `import`-scope и свой BOM — [[21_Maven_Build]], раздел «Пример BOM».
 
 Старты уже включают BOM, поэтому версии указывать не нужно:
 

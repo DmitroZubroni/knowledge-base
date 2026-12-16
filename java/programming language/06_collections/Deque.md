@@ -123,25 +123,13 @@ deque.pollLast();   // "C" → [B]
 ### Проверка скобок — классика со стеком
 
 ```java
-boolean isValid(String s) {
-    Deque<Character> stack = new ArrayDeque<>();
-
-    for (char c : s.toCharArray()) {
-        if (c == '(' || c == '[' || c == '{') {
-            stack.push(c);  // открывающую — кладём
-        } else {
-            if (stack.isEmpty()) return false;
-            char top = stack.pop();  // снимаем последнюю открывающую
-            if (c == ')' && top != '(') return false;
-            if (c == ']' && top != '[') return false;
-            if (c == '}' && top != '{') return false;
-        }
-    }
-    return stack.isEmpty();
-}
-// "()[]{}"  → true
-// "([)]"    → false
+Deque<Character> stack = new ArrayDeque<>();
+stack.push('(');   // открывающую скобку — на вершину
+stack.pop();       // закрывающая снимает последнюю открывающую
 ```
+
+> [!tip] Полное решение
+> Разбор задачи «валидные скобки» с кодом — [[07_Stack_Queue]], раздел «Классическая задача: валидация скобок».
 
 ### Скользящее максимальное окно — Deque как монотонная очередь
 

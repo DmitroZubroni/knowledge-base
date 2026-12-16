@@ -123,40 +123,15 @@ String concat = Stream.of("a","b","c").reduce("", String::concat); // "abc"
 ### groupingBy с downstream
 
 ```java
-List<Employee> employees = ...;
-
-// Простая группировка
+// groupingBy(classifier, downstream) — downstream решает, что окажется в значении Map
 Map<String, List<Employee>> byDept = employees.stream()
-    .collect(Collectors.groupingBy(Employee::getDepartment));
+    .collect(Collectors.groupingBy(Employee::getDepartment));             // значение — List
 
-// С downstream — счётчик
 Map<String, Long> countByDept = employees.stream()
-    .collect(Collectors.groupingBy(
-        Employee::getDepartment,
-        Collectors.counting()
-    ));
-
-// С downstream — средняя зарплата
-Map<String, Double> avgSalary = employees.stream()
-    .collect(Collectors.groupingBy(
-        Employee::getDepartment,
-        Collectors.averagingDouble(Employee::getSalary)
-    ));
-
-// С downstream — только имена
-Map<String, List<String>> namesByDept = employees.stream()
-    .collect(Collectors.groupingBy(
-        Employee::getDepartment,
-        Collectors.mapping(Employee::getName, Collectors.toList())
-    ));
-
-// Двухуровневая группировка
-Map<String, Map<String, List<Employee>>> byDeptAndCity = employees.stream()
-    .collect(Collectors.groupingBy(
-        Employee::getDepartment,
-        Collectors.groupingBy(Employee::getCity)
-    ));
+    .collect(Collectors.groupingBy(Employee::getDepartment, Collectors.counting()));
 ```
+
+Другие downstream (`averagingDouble`, `mapping`, вложенный `groupingBy`, `TreeMap::new`) — [[02_StreamAPI]], раздел «groupingBy — группировка».
 
 ### partitioningBy — разделение на два
 

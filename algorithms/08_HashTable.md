@@ -79,34 +79,14 @@ bucket[3] → [("cat","A")] → [("act","B")] → null
 ## 🔹 HashMap в Java
 
 ```java
-import java.util.HashMap;
-import java.util.Map;
-
 Map<String, Integer> map = new HashMap<>();
-
-// Основные операции — O(1) в среднем
-map.put("apple", 5);           // добавить / обновить
-map.get("apple");              // → 5
-map.getOrDefault("pear", 0);   // → 0 (если нет ключа)
-map.containsKey("apple");      // → true
-map.containsValue(5);          // → true — O(n)!
-map.remove("apple");           // удалить
-map.size();
-map.isEmpty();
-
-// Итерация
-for (Map.Entry<String, Integer> e : map.entrySet()) {
-    System.out.println(e.getKey() + " = " + e.getValue());
-}
-for (String key : map.keySet()) { /* ... */ }
-for (int val : map.values()) { /* ... */ }
-
-// Полезные методы
-map.putIfAbsent("apple", 3);          // не перезаписывает
-map.merge("apple", 1, Integer::sum);  // apple = apple + 1
-map.compute("apple", (k, v) -> v == null ? 1 : v + 1);
-map.computeIfPresent("apple", (k, v) -> v > 1 ? v - 1 : null); // вернуть null = удалить ключ
+map.put("apple", 5);                   // O(1) в среднем
+map.getOrDefault("pear", 0);           // → 0, без null
+map.merge("apple", 1, Integer::sum);   // счётчик частоты — главный приём в задачах
 ```
+
+> [!tip] Полный API и устройство HashMap
+> Все методы (`compute*`, `putIfAbsent`, итерация), бакеты, resize, treeify — [[HashMap]].
 
 ### Подсчёт частоты (частая задача)
 ```java
@@ -149,21 +129,7 @@ Set<Integer> diff  = new HashSet<>(a); diff.removeAll(b);  // разность a
 
 ## 🔹 LinkedHashMap и TreeMap
 
-```java
-// LinkedHashMap — сохраняет порядок вставки
-Map<String, Integer> linked = new LinkedHashMap<>();
-linked.put("b", 2);
-linked.put("a", 1);
-// итерация даст b, a (порядок вставки)
-
-// TreeMap — отсортирован по ключу, O(log n) все операции
-Map<String, Integer> tree = new TreeMap<>();
-tree.put("b", 2);
-tree.put("a", 1);
-// итерация даст a, b (алфавитный порядок)
-tree.firstKey();  // "a"
-tree.lastKey();   // "b"
-```
+Сравнение `HashMap` / `LinkedHashMap` / `TreeMap` с примерами — [[HashMap]], раздел «HashMap vs LinkedHashMap vs TreeMap»; навигация по `TreeMap` (`floorKey`, `ceilingKey`, `headMap`) — [[TreeMap]].
 
 | Класс | Порядок | Сложность операций | Null ключи |
 |-------|---------|-------------------|------------|

@@ -349,7 +349,7 @@ linked.put("a", 1);
 // итерация: b=2, a=1
 
 // TreeMap — ключи всегда отсортированы
-Map<String, Integer> tree = new TreeMap<>();
+TreeMap<String, Integer> tree = new TreeMap<>();  // тип TreeMap (или NavigableMap): у Map нет firstKey()
 tree.put("b", 2);
 tree.put("a", 1);
 // итерация: a=1, b=2
@@ -383,18 +383,8 @@ int[] twoSum(int[] nums, int target) {
 
 ### Анаграммы — одинаковые ли буквы в двух строках
 
-```java
-boolean isAnagram(String s, String t) {
-    if (s.length() != t.length()) return false;
-    Map<Character, Integer> map = new HashMap<>();
-    for (char c : s.toCharArray()) map.merge(c, 1, Integer::sum);  // +1 за каждую букву s
-    for (char c : t.toCharArray()) {
-        map.merge(c, -1, Integer::sum);    // -1 за каждую букву t
-        if (map.get(c) < 0) return false;  // в t буква встречается чаще чем в s
-    }
-    return true;
-}
-```
+> [!tip] Решение
+> Анаграммы через `merge(c, 1, Integer::sum)` — [[08_HashTable]], раздел «Анаграммы».
 
 ### Первый уникальный символ
 

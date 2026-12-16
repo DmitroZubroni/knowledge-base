@@ -359,21 +359,13 @@ public class UserService {
 
 > [!warning] Проблема self-invocation
 ```java
-@Service
-public class UserService {
-    @Transactional
-    public void methodA() {
-        methodB();  // @Transactional не сработает!
-    }
-
-    @Transactional
-    public void methodB() {
-        // ...
-    }
+@Transactional
+public void methodA() {
+    methodB();  // this.methodB() — мимо прокси → @Transactional на methodB не сработает
 }
 ```
 
-Решение: внедрить себя через `@Lazy` или вынести в отдельный bean.
+Решение: вынести метод в отдельный bean (лучше всего) или внедрить себя через `@Lazy`. Разбор с примерами — [[11_Transactional]].
 
 ---
 

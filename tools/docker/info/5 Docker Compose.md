@@ -17,6 +17,9 @@
 
 Без Compose нужно запустить **4 команды** с десятками флагов и не забыть про порты, сети, тома, переменные окружения. Compose решает это одним файлом `docker-compose.yml` и одной командой.
 
+> [!note] `docker compose`, а не `docker-compose`
+> Compose v2 — плагин Docker CLI: команда `docker compose` (через пробел). Старый `docker-compose` (v1, Python) больше не поддерживается. Файл по умолчанию — `compose.yaml` (`docker-compose.yml` тоже читается).
+
 ```bash
 # ❌ Без Compose — вручную:
 docker network create app-net
@@ -35,17 +38,17 @@ docker compose up -d
 ##  Структура docker-compose.yml
 
 ```yaml
-version: "3.9"           # версия формата (можно опустить в новых версиях)
+# version: "3.9" — устарело: Compose v2 его игнорирует и выводит предупреждение
 
 services:                # список сервисов (контейнеров)
   servicename:           # имя сервиса (произвольное)
-    ...                  # настройки сервиса
+    image: nginx         # настройки сервиса
 
 volumes:                 # именованные тома
-  ...
+  data:
 
 networks:                # сети
-  ...
+  backend:
 ```
 
 ---
@@ -78,7 +81,7 @@ services:
       context: ./backend             # папка с Dockerfile
       dockerfile: Dockerfile.prod    # нестандартное имя файла
       args:
-        VERSION: 1.0
+        VERSION: "1.0"                # в кавычках: иначе YAML прочитает число
 ```
 
 ---
@@ -89,7 +92,7 @@ services:
 services:
   nginx:
     image: nginx
-    ports:
+    ports:                # варианты записи (не все сразу — порты не должны пересекаться)
       - "80:80"           # хост:контейнер
       - "443:443"
       - "8080:80"         # порт 80 контейнера → 8080 хоста
@@ -217,7 +220,7 @@ services:
 ```yaml
 services:
   app:
-    restart: no               # никогда не перезапускать (по умолчанию)
+    restart: "no"             # никогда (по умолчанию); в кавычках — иначе YAML прочитает false
   nginx:
     restart: always           # всегда перезапускать
   worker:
@@ -233,22 +236,25 @@ services:
 ```yaml
 services:
   app:
-    image: python:3.11
-    command: python app.py --debug    # переопределить CMD
+    image: python:3.12
     entrypoint: /app/start.sh         # переопределить ENTRYPOINT
+    command: --debug                  # переопределить CMD — станет аргументом start.sh
 ```
 
 ---
 
-### `expose` — открыть порт внутри сети (не наружу)
+### `expose` — задокументировать внутренний порт
 
 ```yaml
 services:
   db:
     image: postgres
     expose:
-      - "5432"                 # доступен другим сервисам, но не хосту
+      - "5432"                 # только документация
 ```
+
+> [!note] Внутри сети порты и так открыты
+> Сервисы одной Compose-сети видят **все** порты друг друга без `expose`. Наружу (на хост) порт открывает только `ports`.
 
 ---
 
@@ -260,6 +266,9 @@ services:
     image: postgres:16
     container_name: my-postgres    # имя вместо автоматического
 ```
+
+> [!warning] container_name мешает масштабированию
+> С фиксированным именем нельзя `docker compose up --scale db=2`. Другие сервисы обращаются по **имени сервиса** (`db`), container_name для этого не нужен.
 
 ---
 
@@ -302,7 +311,7 @@ docker compose ps              # статус сервисов
 docker compose logs            # логи всех сервисов
 docker compose logs -f app     # следить за логами сервиса
 docker compose exec app bash   # войти в контейнер
-docker compose run app sh      # запустить одноразовый контейнер
+docker compose run --rm app sh # одноразовый контейнер (удалится после выхода)
 
 docker compose build           # пересобрать образы
 docker compose pull            # обновить образы из registry
@@ -314,9 +323,7 @@ docker compose config          # проверить и вывести итого
 ##  Полный рабочий пример: Web App + PostgreSQL + Redis
 
 ```yaml
-# docker-compose.yml
-version: "3.9"
-
+# compose.yaml
 services:
 
   # ── База данных ──────────────────────────────────
@@ -332,9 +339,9 @@ services:
       - pg-data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
-      - "5432:5432"              # убрать в продакшене
+      - "127.0.0.1:5432:5432"    # только с localhost; в продакшене убрать
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-appuser}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-appuser} -d ${DB_NAME:-appdb}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -347,7 +354,7 @@ services:
     container_name: app-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"              # убрать в продакшене
+      - "127.0.0.1:6379:6379"    # только с localhost; в продакшене убрать
     networks:
       - backend-net
 
@@ -431,9 +438,7 @@ NODE_ENV=production
 ##  Пример для разработки (с live reload)
 
 ```yaml
-# docker-compose.dev.yml
-version: "3.9"
-
+# compose.dev.yaml
 services:
   app:
     build:
@@ -450,7 +455,10 @@ services:
 ```
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+docker compose -f compose.yaml -f compose.dev.yaml up
+
+# альтернатива bind mount — Compose Watch (секция develop.watch): синхронизирует файлы в контейнер
+docker compose watch
 ```
 
 ---

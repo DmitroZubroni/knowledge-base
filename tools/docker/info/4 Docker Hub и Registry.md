@@ -49,7 +49,7 @@ Docker Hub
 ### Формат имени образа
 
 ```
-[registry/][username/]image[:tag]
+[registry/][username/]image[:tag][@digest]
 
 nginx                      # официальный, latest
 nginx:1.25                 # официальный, версия 1.25
@@ -57,6 +57,7 @@ nginx:alpine               # официальный, alpine-вариант
 john/myapp                 # пользовательский
 john/myapp:2.0             # пользовательский с тегом
 ghcr.io/john/myapp:latest  # другой registry (GitHub)
+nginx@sha256:4c0fdaa8...    # по digest — неизменяемая ссылка на конкретный образ
 ```
 
 ---
@@ -66,7 +67,8 @@ ghcr.io/john/myapp:latest  # другой registry (GitHub)
 ```bash
 docker login                           # войти в Docker Hub
 docker login -u username               # с именем пользователя
-docker login -u user -p pass           # ⚠️ небезопасно (пароль в истории)
+docker login -u user -p pass           # ⚠️ небезопасно (пароль в истории shell)
+echo "$DOCKER_TOKEN" | docker login -u user --password-stdin   # ✅ для CI
 docker login ghcr.io                   # войти в GitHub Container Registry
 docker logout                          # выйти
 ```
@@ -77,29 +79,28 @@ docker logout                          # выйти
 
 ```bash
 docker pull nginx                      # последняя версия (latest)
-docker pull nginx:1.25                 # конкретная версия
-docker pull nginx:1.25-alpine          # версия + вариант
+docker pull nginx:1.27                 # конкретная версия
+docker pull nginx:1.27-alpine          # версия + вариант
 docker pull postgres:16                # PostgreSQL 16
-docker pull ubuntu:22.04               # Ubuntu 22.04
-docker pull python:3.11-slim           # Python 3.11 slim
+docker pull ubuntu:24.04               # Ubuntu 24.04
+docker pull python:3.12-slim           # Python 3.12 slim
 ```
 
 ### Популярные официальные образы
 
 | Образ | Теги | Описание |
 |---|---|---|
-| `nginx` | `latest`, `alpine`, `1.25` | Веб-сервер |
-| `postgres` | `16`, `15-alpine` | PostgreSQL |
-| `mysql` | `8.0`, `8-debian` | MySQL |
+| `nginx` | `latest`, `alpine`, `1.27` | Веб-сервер |
+| `postgres` | `16`, `16-alpine`, `17` | PostgreSQL |
+| `mysql` | `8.4`, `lts` | MySQL |
 | `redis` | `latest`, `alpine`, `7` | Redis кэш |
-| `mongo` | `latest`, `6` | MongoDB |
+| `mongo` | `latest`, `8` | MongoDB |
 | `node` | `20`, `20-alpine`, `lts` | Node.js |
-| `python` | `3.11`, `3.11-slim`, `3.11-alpine` | Python |
+| `python` | `3.12`, `3.12-slim`, `3.12-alpine` | Python |
 | `eclipse-temurin` | `21-jre`, `21-jdk`, `21-jre-alpine` | Java (образ `openjdk` deprecated) |
-| `golang` | `1.21`, `1.21-alpine` | Go |
-| `ubuntu` | `22.04`, `20.04` | Ubuntu |
-| `alpine` | `3.18`, `latest` | Alpine Linux |
-| `nginx` | `alpine` | Nginx на Alpine |
+| `golang` | `1.24`, `1.24-alpine` | Go |
+| `ubuntu` | `24.04`, `22.04` | Ubuntu |
+| `alpine` | `3.21`, `latest` | Alpine Linux |
 
 ---
 
@@ -163,14 +164,15 @@ docker push john/phrases:latest
 Тег — это версия образа. Если не указан — используется `latest`.
 
 ```
-nginx:latest    → последняя стабильная версия
-nginx:1.25      → точная версия
+nginx:latest    → то, что автор пометил latest (обычно свежая версия)
+nginx:1.27      → последний патч ветки 1.27 (тег «плавает»)
 nginx:alpine    → вариант на Alpine
-nginx:1.25-alpine → версия + вариант
+nginx:1.27-alpine → версия + вариант
 ```
 
 > [!WARNING] latest — не всегда безопасно
-> В продакшене всегда указывайте конкретную версию (`nginx:1.25.3`), а не `latest` — следующий pull может сломать совместимость.
+> В продакшене всегда указывайте конкретную версию (`nginx:1.27.3`), а не `latest` — следующий pull может сломать совместимость.
+> Даже точный тег можно перезаписать. Для полной воспроизводимости ссылайся на **digest** (`nginx@sha256:...`) и обновляй его через Renovate / Dependabot.
 
 ### Стратегия тегирования
 
@@ -188,8 +190,8 @@ docker tag myapp user/myapp:latest   # всегда последняя
 Иногда нужно своё хранилище (код не должен быть публичным):
 
 ### Docker Hub Private Repos
-- Бесплатный аккаунт: 1 приватный репозиторий
-- Платный: неограниченно
+- Число приватных репозиториев и лимиты зависят от тарифа — сверяйся с hub.docker.com/pricing
+- У Docker Hub есть **rate limit на pull** (у анонимных — самый жёсткий): в CI логинься или используй зеркало / свой registry
 
 ### Self-hosted Registry
 
@@ -212,7 +214,7 @@ docker pull localhost:5000/myapp:1.0
 | Docker Hub | `hub.docker.com` | Официальный, самый популярный |
 | GitHub Registry | `ghcr.io` | Интеграция с GitHub Actions |
 | AWS ECR | `*.ecr.amazonaws.com` | Для AWS |
-| Google GCR | `gcr.io` | Для Google Cloud |
+| Google Artifact Registry | `*-docker.pkg.dev` | Для Google Cloud (старый GCR `gcr.io` закрыт) |
 | Azure ACR | `*.azurecr.io` | Для Azure |
 | GitLab Registry | `registry.gitlab.com` | Интеграция с GitLab CI |
 
@@ -268,19 +270,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      
+      - uses: actions/checkout@v4
+
       - name: Log in to Docker Hub
-        uses: docker/login-action@v2
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      
+          password: ${{ secrets.DOCKERHUB_TOKEN }}   # access token, не пароль аккаунта
+
       - name: Build and push
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v6
         with:
           push: true
-          tags: username/myapp:latest
+          tags: |
+            username/myapp:latest
+            username/myapp:${{ github.sha }}
 ```
 
 ---

@@ -17,9 +17,10 @@
 ```
 
 ### Правила файла
-- Называется строго `Dockerfile` (с большой буквы, без расширения)
-- Хранится в корне проекта
-- Каждая инструкция создаёт новый **слой** в образе
+- По умолчанию называется `Dockerfile` (другое имя — через `docker build -f`)
+- Обычно лежит в корне проекта
+- `RUN`, `COPY`, `ADD` создают новый **слой**; остальные инструкции меняют только метаданные образа
+- Комментарий — только целая строка, начинающаяся с `#`: `COPY a b  # текст` — ошибка (`#` станет аргументом)
 - Слои **кэшируются** — Docker пересобирает только изменённые слои
 
 ---
@@ -31,19 +32,21 @@
 ```dockerfile
 FROM ubuntu:22.04
 FROM node:20-alpine
-FROM eclipse-temurin:21-jre   # Java (образ openjdk deprecated)
-FROM scratch          # пустой образ (для компилируемых языков)
+# Java (образ openjdk deprecated)
+FROM eclipse-temurin:21-jre
+# пустой образ (для компилируемых языков)
+FROM scratch
 ```
 
-> [!INFO] Всегда первая строка
-> `FROM` обязателен и идёт первым. Задаёт базу, на которой строится ваш образ.
+> [!INFO] Первая инструкция
+> `FROM` обязателен и открывает каждый этап сборки. Перед ним может стоять только `ARG` (чтобы параметризовать сам `FROM`) и комментарии / директивы парсера.
 
 **Суффиксы образов:**
 
 | Суффикс | Описание |
 |---|---|
 | (без суффикса) | Полный образ на Debian/Ubuntu |
-| `-alpine` | Минималистичный Alpine Linux (~5MB) |
+| `-alpine` | Минималистичный Alpine Linux (~5MB); musl вместо glibc — нативные библиотеки могут не работать |
 | `-slim` | Облегчённый вариант |
 | `-bookworm` / `-bullseye` | Версия Debian |
 
@@ -61,8 +64,10 @@ WORKDIR /app
 
 ```dockerfile
 WORKDIR /app
-COPY . .         # копирует в /app
-RUN ls           # выводит содержимое /app
+# копирует в /app
+COPY . .
+# выводит содержимое /app
+RUN ls
 ```
 
 ---
@@ -72,10 +77,14 @@ RUN ls           # выводит содержимое /app
 ```dockerfile
 COPY src dest
 
-COPY app.jar /app/app.jar         # конкретный файл
-COPY . .                          # всё из текущей папки в WORKDIR
-COPY package*.json ./             # все файлы по паттерну
-COPY --chown=node:node . .        # с указанием владельца
+# конкретный файл
+COPY app.jar /app/app.jar
+# всё из текущей папки в WORKDIR
+COPY . .
+# все файлы по паттерну
+COPY package*.json ./
+# с указанием владельца
+COPY --chown=node:node . .
 ```
 
 ---
@@ -83,13 +92,15 @@ COPY --chown=node:node . .        # с указанием владельца
 ### `ADD` — расширенное копирование
 
 ```dockerfile
-ADD archive.tar.gz /app/          # автоматически распакует архив
-ADD https://example.com/file /app/ # скачает файл из URL
+# автоматически распакует архив
+ADD archive.tar.gz /app/
+# скачает файл из URL
+ADD https://example.com/file /app/
 ```
 
 > [!NOTE] COPY vs ADD
 > Используйте `COPY` для обычных файлов — он проще и понятнее.
-> `ADD` только когда нужно распаковать архив или скачать файл по URL.
+> `ADD` только когда нужно распаковать локальный tar-архив (`.tar`, `.tar.gz`, `.tar.xz`; zip — нет) или скачать файл по URL (скачанный файл не распаковывается).
 
 ---
 
@@ -140,7 +151,8 @@ CMD ["python", "app.py"]
 
 ```dockerfile
 ENTRYPOINT ["java", "-jar"]
-CMD ["/app/app.jar"]          # аргумент по умолчанию для ENTRYPOINT
+# аргумент по умолчанию для ENTRYPOINT
+CMD ["/app/app.jar"]
 ```
 
 ```bash
@@ -159,7 +171,8 @@ docker run myapp /app/other.jar     # java -jar /app/other.jar
 ```dockerfile
 # Паттерн: ENTRYPOINT + CMD
 ENTRYPOINT ["python", "app.py"]
-CMD ["--host", "0.0.0.0"]     # аргументы по умолчанию
+# аргументы по умолчанию
+CMD ["--host", "0.0.0.0"]
 
 # docker run myapp → python app.py --host 0.0.0.0
 # docker run myapp --port 8080 → python app.py --port 8080
@@ -188,18 +201,26 @@ docker run -e NODE_ENV=development myapp
 ```dockerfile
 ARG VERSION=latest
 FROM node:${VERSION}
+# ARG до FROM виден только в FROM; дальше его нужно объявить заново
 
 ARG BUILD_DATE
 RUN echo "Built on: $BUILD_DATE"
 ```
 
 ```bash
-docker build --build-arg VERSION=20 --build-arg BUILD_DATE=$(date) .
+docker build --build-arg VERSION=20 --build-arg BUILD_DATE="$(date)" .
 ```
 
 > [!NOTE] ARG vs ENV
 > `ARG` — только на время сборки (не попадает в контейнер).  
 > `ENV` — доступна и при сборке, и в работающем контейнере.
+
+> [!danger] Секреты — не через ARG и ENV
+> Значения `ARG` и `ENV` сохраняются в метаданных образа и видны в `docker history` / `docker inspect`. Секрет на время сборки передают через BuildKit:
+> ```dockerfile
+> RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+> ```
+> `docker build --secret id=npmrc,src=$HOME/.npmrc .` — файл доступен только этому `RUN` и в образ не попадает.
 
 ---
 
@@ -276,15 +297,17 @@ build/
 
 ```dockerfile
 # ─── Этап 1: сборка ───────────────────────────────
-FROM golang:1.21 AS builder
+FROM golang:1.24 AS builder
 WORKDIR /app
 COPY . .
-RUN go build -o myapp .
+# CGO_ENABLED=0 — статический бинарник; иначе он слинкован с glibc и не запустится на alpine (musl)
+RUN CGO_ENABLED=0 go build -o myapp .
 
 # ─── Этап 2: финальный образ ──────────────────────
-FROM alpine:3.18
+FROM alpine:3.21
 WORKDIR /app
-COPY --from=builder /app/myapp .   # берём только бинарник из этапа 1
+# берём только бинарник из этапа 1
+COPY --from=builder /app/myapp .
 EXPOSE 8080
 CMD ["./myapp"]
 ```
@@ -303,7 +326,7 @@ CMD ["./myapp"]
 FROM node:20-alpine
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 COPY . .
 EXPOSE 3000
 USER node
@@ -314,16 +337,20 @@ CMD ["node", "server.js"]
 
 ```dockerfile
 FROM eclipse-temurin:21-jre
+RUN useradd --system --uid 1000 appuser
 WORKDIR /app
 COPY build/libs/app.jar app.jar
+USER appuser
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
 
+Многоэтапная сборка с Maven и слоями Spring Boot — см. [[19_Docker]].
+
 ### Python
 
 ```dockerfile
-FROM python:3.11-slim
+FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -343,14 +370,14 @@ EXPOSE 80
 ### Go (многоэтапная сборка)
 
 ```dockerfile
-FROM golang:1.21-alpine AS builder
+FROM golang:1.24-alpine AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN go build -o main .
+RUN CGO_ENABLED=0 go build -o main .
 
-FROM alpine:3.18
+FROM alpine:3.21
 RUN adduser -D appuser
 USER appuser
 COPY --from=builder /app/main /app/main

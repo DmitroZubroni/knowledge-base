@@ -15,7 +15,8 @@
 
 ```dockerfile
 # Dockerfile — инструкция для создания image
-FROM eclipse-temurin:21-jre   # образ openjdk на Docker Hub deprecated и не обновляется
+# образ openjdk на Docker Hub deprecated и не обновляется
+FROM eclipse-temurin:21-jre
 COPY target/app.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
@@ -54,17 +55,22 @@ docker run -p 8080:8080 my-app:1.0
 
 ### Docker слои
 
-Каждая инструкция в Dockerfile создаёт новый слой.
+Слой файловой системы создают `RUN`, `COPY`, `ADD` (и `WORKDIR`, если папки ещё нет). `ENV`, `EXPOSE`, `CMD`, `ENTRYPOINT` меняют только метаданные.
 
 ```dockerfile
-FROM eclipse-temurin:21-jre    # Layer 1
-WORKDIR /app                   # Layer 2
-COPY pom.xml .                 # Layer 3
-RUN mvn dependency:go-offline # Layer 4
-COPY src ./src                 # Layer 5
-RUN mvn package                # Layer 6
-COPY target/app.jar app.jar    # Layer 7
-ENTRYPOINT ["java", "-jar", "app.jar"] # Layer 8
+# слои базового образа
+FROM maven:3.9-eclipse-temurin-21
+WORKDIR /app
+# слой: pom.xml
+COPY pom.xml .
+# слой: зависимости в ~/.m2
+RUN mvn dependency:go-offline
+# слой: исходники
+COPY src ./src
+# слой: target/app.jar
+RUN mvn package -DskipTests
+# только метаданные
+ENTRYPOINT ["java", "-jar", "target/app.jar"]
 ```
 
 ### Кэширование слоёв
@@ -78,8 +84,10 @@ RUN mvn package
 
 # ХОРОШО — кэшируется если pom.xml не изменился
 COPY pom.xml .
-RUN mvn dependency:go-offline  # кэшируется
-COPY src ./src                # пересобирается только если src изменился
+# кэшируется
+RUN mvn dependency:go-offline
+# пересобирается только если src изменился
+COPY src ./src
 RUN mvn package
 ```
 
@@ -89,12 +97,15 @@ RUN mvn package
 
 ```dockerfile
 # ХОРОШО
-FROM openjdk:17-jdk-slim
+FROM maven:3.9-eclipse-temurin-21
 WORKDIR /app
 COPY pom.xml .
-RUN mvn dependency:go-offline  # редко меняется
-COPY src ./src                 # часто меняется
-RUN mvn package                # часто меняется
+# редко меняется
+RUN mvn dependency:go-offline
+# часто меняется
+COPY src ./src
+# часто меняется
+RUN mvn package
 ```
 
 > [!tip] Порядок важен
@@ -122,13 +133,15 @@ COPY file.txt /app/
 
 ```dockerfile
 ADD src /app/src
-ADD archive.tar.gz /app/      # автоматически распаковывает
-ADD http://example.com/file /app/  # может скачивать по URL
+# автоматически распаковывает
+ADD archive.tar.gz /app/
+# может скачивать по URL
+ADD http://example.com/file /app/
 ```
 
 **Характеристики:**
 - Копирует файлы/директории
-- Автоматически распаковывает tar/zip
+- Автоматически распаковывает локальные tar-архивы (zip — нет)
 - Может скачивать по URL
 - Рекомендуется только для распаковки/URL
 
@@ -137,7 +150,7 @@ ADD http://example.com/file /app/  # может скачивать по URL
 | Характеристика | COPY | ADD |
 |----------------|------|-----|
 | Копирование | ✅ | ✅ |
-| Распаковка tar/zip | ❌ | ✅ |
+| Распаковка tar | ❌ | ✅ |
 | Скачивание по URL | ❌ | ✅ |
 | Рекомендация | ✅ Для обычного копирования | ✅ Для распаковки/URL |
 
@@ -171,7 +184,8 @@ docker run -v /host/path:/container/path my-app
 #### 3. Anonymous volume
 
 ```bash
-# Автоматически создаётся, удаляется с контейнером
+# Создаётся автоматически со случайным именем;
+# удаляется вместе с контейнером только при --rm или docker rm -v
 docker run -v /container/path my-app
 ```
 
@@ -179,7 +193,8 @@ docker run -v /container/path my-app
 
 ```dockerfile
 # Dockerfile
-VOLUME /app/data  # объявляет volume (но не создаёт)
+# объявляет volume (но не создаёт)
+VOLUME /app/data
 ```
 
 ```bash

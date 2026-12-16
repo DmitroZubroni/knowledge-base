@@ -61,7 +61,7 @@ docker ps                    # список работающих контейн�
 docker ps -a                 # все контейнеры (включая остановленные)
 docker ps -q                 # только ID контейнеров
 
-docker stop <id/name>        # остановить контейнер (SIGTERM → SIGKILL)
+docker stop <id/name>        # остановить: SIGTERM, через 10 с — SIGKILL
 docker start <id/name>       # запустить остановленный контейнер
 docker restart <id/name>     # перезапустить контейнер
 docker pause <id/name>       # приостановить (заморозить)
@@ -69,7 +69,7 @@ docker unpause <id/name>     # возобновить
 
 docker rm <id/name>          # удалить остановленный контейнер
 docker rm -f <id/name>       # принудительно удалить работающий
-docker rm $(docker ps -aq)   # удалить ВСЕ остановленные контейнеры
+docker container prune       # удалить ВСЕ остановленные контейнеры
 ```
 
 ---
@@ -97,7 +97,7 @@ docker logs --since 1h <id/name>     # логи за последний час
 
 ```bash
 docker inspect <id/name>             # полная информация (JSON)
-docker inspect <id> | grep IPAddress # IP-адрес контейнера
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <id>  # IP-адрес
 docker stats                         # потребление ресурсов (live)
 docker stats <id/name>               # для конкретного контейнера
 docker top <id/name>                 # процессы внутри контейнера
@@ -122,8 +122,8 @@ docker pull ubuntu:22.04             # Ubuntu 22.04
 docker rmi nginx                     # удалить образ
 docker rmi -f nginx                  # принудительно удалить
 docker rmi $(docker images -q)       # удалить ВСЕ образы
-docker image prune                   # удалить неиспользуемые образы
-docker image prune -a                # удалить все неиспользуемые (включая без контейнеров)
+docker image prune                   # удалить «висячие» образы (<none>, без тега)
+docker image prune -a                # удалить все образы, которые не использует ни один контейнер
 
 docker inspect <image>               # информация об образе
 docker history <image>               # слои образа
@@ -137,7 +137,7 @@ docker history <image>               # слои образа
 docker build .                       # собрать из Dockerfile в текущей папке
 docker build -t myapp .              # с именем образа
 docker build -t myapp:1.0 .          # с именем и тегом (версией)
-docker build -t myapp:latest .       # latest = последняя версия
+docker build -t myapp:latest .       # latest — просто тег по умолчанию, не «последняя версия»
 docker build -f MyDockerfile .       # указать нестандартный Dockerfile
 docker build --no-cache .            # сборка без кэша
 docker build --build-arg VERSION=1 . # передать аргумент сборки
@@ -158,9 +158,10 @@ docker volume rm my-data             # удалить том
 docker volume prune                  # удалить все неиспользуемые тома
 
 # Использование тома при запуске
-docker run -v my-data:/var/lib/postgresql postgres  # именованный том
+docker run -d -e POSTGRES_PASSWORD=secret \
+  -v my-data:/var/lib/postgresql/data postgres:16   # именованный том (без пароля postgres не стартует)
 docker run -v /host/dir:/container/dir nginx         # bind mount (папка с хоста)
-docker run --mount source=my-data,target=/data nginx # новый синтаксис
+docker run --mount type=volume,source=my-data,target=/data nginx  # явный синтаксис --mount
 ```
 
 ### Разница: Volume vs Bind Mount
@@ -195,6 +196,9 @@ docker network disconnect my-net <container>   # отключить
 | Тип | Описание |
 |---|---|
 | `bridge` | Виртуальная сеть на хосте (по умолчанию) |
+
+> [!warning] Default bridge vs своя сеть
+> В сети `bridge` по умолчанию контейнеры видят друг друга только по IP. В **своей** сети (`docker network create`) работает встроенный DNS: контейнер `app` достучится до `postgres:5432` по имени. Compose создаёт такую сеть сам.
 | `host` | Использовать сеть хоста напрямую |
 | `none` | Нет сети (полная изоляция) |
 | `overlay` | Для Docker Swarm (между машинами) |
@@ -212,6 +216,7 @@ docker run -p <хост_IP>:<хост_порт>:<контейнер_порт> im
 docker run -p 8080:80 nginx        # хост:8080 → контейнер:80
 docker run -p 3000:3000 node-app   # один порт
 docker run -P nginx                # авто назначить порты для EXPOSED
+docker run -p 127.0.0.1:5432:5432 postgres:16   # только с localhost
 docker port <container>            # показать проброшенные порты
 ```
 
@@ -230,7 +235,7 @@ docker cp <container>:/app ./backup/          # директория целик�
 ##  Очистка системы
 
 ```bash
-docker system prune           # удалить всё неиспользуемое
+docker system prune           # остановленные контейнеры, неиспользуемые сети, висячие образы, build cache
 docker system prune -a        # включая образы без контейнеров
 docker system prune --volumes # включая тома
 
@@ -266,7 +271,7 @@ docker system df              # сколько места занимает Docke
 | `docker pull postgres:16` | Скачать образ |
 | `docker build -t myapp:1.0 .` | Собрать из Dockerfile |
 | `docker rmi myapp:1.0` | Удалить образ |
-| `docker tag myapp user/myapp:1.0` | Переименовать образ |
+| `docker tag myapp user/myapp:1.0` | Добавить образу ещё одно имя (тот же image ID) |
 
 ### Деплой
 

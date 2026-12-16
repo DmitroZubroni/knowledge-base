@@ -42,9 +42,8 @@ START TRANSACTION;
   ROLLBACK TO SAVEPOINT sp_order;
 
   -- продолжаем с другой логикой
+  RELEASE SAVEPOINT sp_order;   -- освободить savepoint (без отката) — только ДО COMMIT
 COMMIT;
-
-RELEASE SAVEPOINT sp_order;     -- освободить savepoint (без отката)
 ```
 
 ### Autocommit
@@ -96,8 +95,9 @@ Undo Log — цепочка предыдущих версий строки:
 ### Read View
 
 ```
-При старте транзакции (READ COMMITTED) или первого SELECT (REPEATABLE READ)
-создаётся Read View:
+READ COMMITTED: новый Read View на КАЖДЫЙ SELECT
+REPEATABLE READ: один Read View на первый SELECT транзакции
+Read View содержит:
   - список активных транзакций на этот момент
   - min_trx_id — минимальный ID активной транзакции
   - max_trx_id — следующий ID (ещё не существует)
@@ -155,7 +155,7 @@ SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
 -- установить для следующей транзакции
 SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 
--- глобально (требует рестарт или FLUSH)
+-- глобально — для НОВЫХ сессий (текущие не меняются); навсегда — в my.cnf
 SET GLOBAL TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
 -- посмотреть текущий
@@ -171,7 +171,11 @@ SHOW VARIABLES LIKE 'transaction_isolation';
 | `SERIALIZABLE` | ❌ | ❌ | ❌ |
 
 > [!note] REPEATABLE READ в MySQL
-> MySQL по умолчанию `REPEATABLE READ` (PostgreSQL — `READ COMMITTED`). InnoDB устраняет Phantom Read через **gap locks** — не через MVCC, как PostgreSQL. Gap locks блокируют диапазоны, что может приводить к дедлокам.
+> MySQL по умолчанию `REPEATABLE READ` (PostgreSQL — `READ COMMITTED`). Phantom Read в InnoDB устраняется двумя механизмами:
+> - обычный `SELECT` читает из снимка (MVCC) — новых строк не видит
+> - блокирующие чтения (`FOR UPDATE`, `UPDATE`, `DELETE`) читают **актуальные** данные и ставят **next-key / gap locks** на диапазон, чтобы туда нельзя было вставить
+>
+> \* Граница: если в RR сделать `UPDATE` по диапазону, затронутые новые строки станут видны и обычному `SELECT` этой транзакции. Gap locks — частый источник дедлоков.
 
 ### READ COMMITTED
 
@@ -200,7 +204,7 @@ COMMIT;
 
 ```sql
 SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE;
--- все SELECT превращаются в SELECT ... LOCK IN SHARE MODE
+-- все SELECT (при autocommit=0) превращаются в SELECT ... FOR SHARE
 -- полная изоляция, но много блокировок → низкая конкурентность
 BEGIN;
 SELECT * FROM accounts WHERE id = 1;  -- ставит SHARED LOCK на строку
@@ -216,12 +220,12 @@ COMMIT;
 
 ```sql
 -- Shared Lock (S) — разделяемая блокировка чтения
-SELECT * FROM orders WHERE id = 1 LOCK IN SHARE MODE;
+SELECT * FROM orders WHERE id = 1 FOR SHARE;           -- 8.0; старый синтаксис: LOCK IN SHARE MODE
 -- другие транзакции могут читать (S), но не изменять (X)
 
 -- Exclusive Lock (X) — эксклюзивная блокировка записи
 SELECT * FROM orders WHERE id = 1 FOR UPDATE;
--- другие транзакции не могут ни читать с блокировкой, ни изменять
+-- другие не могут ни читать с блокировкой, ни изменять; обычный SELECT (MVCC) — может
 
 -- SKIP LOCKED (MySQL 8.0) — пропустить заблокированные строки
 SELECT * FROM jobs WHERE status = 'pending'
@@ -300,8 +304,9 @@ SET innodb_lock_wait_timeout = 10;              -- уменьшить тайма
 ```sql
 -- ✅ всегда блокировать в одном порядке
 -- Tx A и Tx B: всегда сначала меньший id
-UPDATE accounts SET balance = balance - 100 WHERE id = MIN(id1, id2);
-UPDATE accounts SET balance = balance + 100 WHERE id = MAX(id1, id2);
+-- (MIN/MAX — агрегатные функции; для двух значений — LEAST/GREATEST)
+UPDATE accounts SET balance = balance + IF(id = @from, -100, 100) WHERE id = LEAST(@from, @to);
+UPDATE accounts SET balance = balance + IF(id = @from, -100, 100) WHERE id = GREATEST(@from, @to);
 
 -- ✅ минимизировать размер транзакции
 -- не держать транзакцию открытой дольше необходимого
@@ -325,17 +330,9 @@ SELECT * FROM performance_schema.data_locks;
 -- ожидающие блокировки
 SELECT * FROM performance_schema.data_lock_waits;
 
--- кто кого блокирует
-SELECT
-    r.trx_id              AS waiting_trx_id,
-    r.trx_mysql_thread_id AS waiting_thread,
-    r.trx_query           AS waiting_query,
-    b.trx_id              AS blocking_trx_id,
-    b.trx_mysql_thread_id AS blocking_thread,
-    b.trx_query           AS blocking_query
-FROM information_schema.innodb_lock_waits w
-JOIN information_schema.innodb_trx b ON b.trx_id = w.blocking_trx_id
-JOIN information_schema.innodb_trx r ON r.trx_id = w.requesting_trx_id;
+-- кто кого блокирует (information_schema.innodb_lock_waits удалена в 8.0)
+SELECT waiting_pid, waiting_query, blocking_pid, blocking_query
+FROM sys.innodb_lock_waits;
 
 -- завершить блокирующий процесс
 KILL <blocking_thread_id>;
@@ -375,7 +372,7 @@ MVCC:
   SERIALIZABLE     — полная изоляция, S-lock на все SELECT
 
 Блокировки:
-  LOCK IN SHARE MODE    — S-lock (читать, нельзя изменять)
+  FOR SHARE             — S-lock (читать, нельзя изменять); раньше LOCK IN SHARE MODE
   FOR UPDATE            — X-lock (эксклюзивный)
   SKIP LOCKED           — пропустить заблокированные (очереди)
   NOWAIT                — ошибка если занято

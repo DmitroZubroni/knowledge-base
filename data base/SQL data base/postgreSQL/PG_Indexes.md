@@ -19,7 +19,8 @@
 
 С индексом (Index Scan):
   → B-tree: спускаемся по дереву → O(log n)
-  → ~20 уровней дерева = ~20 чтений вместо 1 000 000
+  → в узле сотни ключей, поэтому у дерева на 1M строк всего 3–4 уровня
+  → ~4 чтения страниц вместо 1 000 000 строк
 ```
 
 ```
@@ -61,8 +62,14 @@ EXPLAIN SELECT * FROM users WHERE email = 'test@mail.com';
 WHERE email = 'test@mail.com'          -- равенство
 WHERE age > 18                         -- сравнение
 WHERE age BETWEEN 18 AND 65            -- диапазон
-WHERE username LIKE 'alex%'            -- префикс (не %alex)
+WHERE username LIKE 'alex%'            -- префикс (не %alex) — только при collation "C"
+                                       -- или индексе с text_pattern_ops (см. ниже)
 ORDER BY created_at DESC LIMIT 10      -- сортировка
+```
+
+```sql
+-- LIKE 'abc%' при не-C collation (например, ru_RU.UTF-8 / en_US.UTF-8)
+CREATE INDEX idx_users_username_pattern ON users (username text_pattern_ops);
 ```
 
 ### Когда НЕ работает
@@ -71,7 +78,7 @@ ORDER BY created_at DESC LIMIT 10      -- сортировка
 WHERE LOWER(email) = 'test@mail.com'   -- функция над колонкой → функциональный индекс
 WHERE email LIKE '%mail.com'           -- суффикс → полнотекстовый или pg_trgm
 WHERE status = 'active'                -- если 90% строк active — seq scan выгоднее
-WHERE id::TEXT = '123'                 -- неявное приведение типа
+WHERE id::TEXT = '123'                 -- приведение типа колонки (пиши WHERE id = 123)
 ```
 
 ---
@@ -113,7 +120,7 @@ CREATE INDEX idx_articles_fts ON articles USING GIN (to_tsvector('russian', cont
 -- операторы использующие GIN
 WHERE tags @> ARRAY['mobile']              -- массив содержит
 WHERE tags && ARRAY['mobile', 'tablet']    -- пересечение
-WHERE 'mobile' = ANY(tags)                 -- содержит элемент
+-- WHERE 'mobile' = ANY(tags)              -- ❌ GIN НЕ используется → пиши tags @> ARRAY['mobile']
 WHERE payload @> '{"status": "active"}'   -- JSONB containment
 WHERE payload ? 'user_id'                  -- наличие ключа
 ```
@@ -193,6 +200,7 @@ WHERE user_id = 5 AND status = 'paid' AND ...  -- ✅ расширение
 -- индекс (user_id, status) НЕ РАБОТАЕТ для:
 WHERE status = 'paid'                          -- ❌ без user_id
 WHERE status = 'paid' AND amount > 100         -- ❌
+-- (PostgreSQL 18+ умеет skip scan — но только если в user_id мало различных значений)
 ```
 
 > [!tip] Порядок колонок в составном индексе

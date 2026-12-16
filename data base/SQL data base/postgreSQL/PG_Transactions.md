@@ -54,7 +54,8 @@ RELEASE SAVEPOINT after_order;
 BEGIN;
   UPDATE accounts SET balance = balance - 500 WHERE id = 1;
   UPDATE accounts SET balance = balance + 500 WHERE id = 2;
-  -- если любая команда упала — ROLLBACK автоматически при ошибке
+  -- если команда упала — транзакция в состоянии aborted: остальные команды
+  -- отклоняются, а COMMIT фактически выполнит ROLLBACK
 COMMIT;
 ```
 
@@ -73,8 +74,8 @@ COMMIT;
 │ id │  name  │ xmin   │ xmax     │ (видна?) │
 ├────┼────────┼────────┼──────────┼──────────┤
 │  1 │ Alice  │ txid=5 │ txid=10  │ нет — удалена tx10 │
-│  1 │ Alice2 │ txid=10│ infinity │ да — актуальная     │
-│  2 │ Bob    │ txid=3 │ infinity │ да                  │
+│  1 │ Alice2 │ txid=10│ 0        │ да — актуальная     │
+│  2 │ Bob    │ txid=3 │ 0        │ да                  │
 └────┴────────┴────────┴──────────┴──────────┘
 
 xmin — транзакция, создавшая версию строки
@@ -82,9 +83,10 @@ xmax — транзакция, удалившая/обновившая стро�
 ```
 
 ```
-Транзакция A (txid=15) начала в момент T1:
-  видит все строки с xmin <= 15 и xmax = 0 (или xmax > 15)
-  НЕ видит изменения транзакций начатых после T1
+Транзакция A берёт снимок (snapshot) в момент T1:
+  версия видна, если создавшая её транзакция (xmin) закоммичена до T1,
+  а удалившая (xmax) — нет (или xmax = 0)
+  НЕ видит изменения транзакций, не закоммиченных на момент T1
 
 Транзакция B (txid=20) делает UPDATE:
   помечает старую версию xmax=20
@@ -182,11 +184,12 @@ SET TRANSACTION ISOLATION LEVEL <уровень>;
 |---------|-----------|---------------------|--------------|-------------|
 | `READ UNCOMMITTED` | возможен | возможен | возможен | возможен |
 | `READ COMMITTED` *(default)* | ❌ | возможен | возможен | возможен |
-| `REPEATABLE READ` | ❌ | ❌ | ❌ в PG* | ❌ в PG* |
+| `REPEATABLE READ` | ❌ | ❌ | ❌ в PG* | ❌ в PG** |
 | `SERIALIZABLE` | ❌ | ❌ | ❌ | ❌ |
 
 > [!note] PostgreSQL и MVCC
 > PostgreSQL не реализует `READ UNCOMMITTED` — даже при указании этого уровня ведёт себя как `READ COMMITTED`. `REPEATABLE READ` в PostgreSQL через MVCC защищает и от Phantom Read (в отличие от стандарта SQL).
+> \*\* Lost update не происходит, потому что вторая транзакция получает ошибку `could not serialize access due to concurrent update` (SQLSTATE 40001) — её нужно повторить.
 
 ### READ COMMITTED (по умолчанию)
 ```sql
@@ -219,13 +222,14 @@ COMMIT;
 ```
 
 ```python
-# обработка serialization failure в коде
+# обработка serialization failure в коде (psycopg 3)
+conn.isolation_level = psycopg.IsolationLevel.SERIALIZABLE
 for attempt in range(3):
     try:
-        with conn.transaction(isolation_level='SERIALIZABLE'):
+        with conn.transaction():
             # ... бизнес-логика ...
         break
-    except SerializationFailure:
+    except psycopg.errors.SerializationFailure:
         if attempt == 2:
             raise
         continue
@@ -350,13 +354,15 @@ SELECT pg_advisory_xact_lock(12345);
 -- попытка без ожидания (возвращает true/false)
 SELECT pg_try_advisory_lock(12345);
 
--- пример: distributed lock для крона
-BEGIN;
+-- пример: distributed lock для крона (IF работает только в PL/pgSQL → DO-блок)
+DO $$
+BEGIN
   IF pg_try_advisory_xact_lock(42) THEN
-    -- только один процесс выполняет это
-    PERFORM run_scheduled_job();
+    PERFORM run_scheduled_job();   -- только один процесс выполняет это
   END IF;
-COMMIT;
+END $$;
+
+-- или из приложения: SELECT pg_try_advisory_xact_lock(42) → true = лок наш до конца транзакции
 ```
 
 ---
@@ -383,7 +389,7 @@ MVCC:
 Аномалии:
   Dirty Read          — READ COMMITTED устраняет
   Non-Repeatable Read — REPEATABLE READ устраняет
-  Phantom Read        — SERIALIZABLE устраняет
+  Phantom Read        — по стандарту SERIALIZABLE; в PG уже REPEATABLE READ
   Lost Update         — FOR UPDATE или REPEATABLE READ
 
 Блокировки:

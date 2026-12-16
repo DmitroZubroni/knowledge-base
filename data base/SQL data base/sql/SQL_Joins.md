@@ -59,7 +59,7 @@ SELECT u.username, COUNT(o.id) AS order_count
 FROM users u
 JOIN orders o ON u.id = o.user_id
 GROUP BY u.username;
--- Dave (0 заказов) пропадёт
+-- Carol и Dave (0 заказов) пропадут
 ```
 
 ### ✅ Решение

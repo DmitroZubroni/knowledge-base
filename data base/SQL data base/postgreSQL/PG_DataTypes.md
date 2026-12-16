@@ -96,10 +96,11 @@ NOW() + INTERVAL '7 days'               -- через неделю
 NOW() - INTERVAL '1 hour 30 minutes'    -- полтора часа назад
 TO_CHAR(NOW(), 'DD.MM.YYYY HH24:MI')    -- форматирование
 
--- сравнение дат
-WHERE created_at >= '2024-01-01'
-WHERE created_at BETWEEN '2024-01-01' AND '2024-12-31'
-WHERE DATE_TRUNC('day', created_at) = CURRENT_DATE
+-- сравнение дат — полуоткрытый интервал [начало, конец)
+WHERE created_at >= '2024-01-01' AND created_at < '2025-01-01'
+-- ❌ BETWEEN '2024-01-01' AND '2024-12-31' потеряет всё после 00:00 31 декабря
+WHERE created_at >= CURRENT_DATE AND created_at < CURRENT_DATE + 1   -- «сегодня»
+-- ❌ DATE_TRUNC('day', created_at) = CURRENT_DATE — функция над колонкой, индекс не работает
 ```
 
 ---
@@ -126,10 +127,10 @@ SELECT gen_random_uuid();
 |--------|-------|--------|
 | `BIGSERIAL` | компактный, быстрый INSERT, хорош для JOIN | предсказуемый, проблемы при слиянии БД |
 | `UUID v4` | глобально уникален, безопасен | 16 байт, фрагментация индекса |
-| `UUID v7` | монотонный (PG 17+), хорош для индексов | менее распространён |
+| `UUID v7` | монотонный, хорош для индексов; `uuidv7()` встроена с PG 18 | раскрывает время создания |
 
 > [!tip] UUID v7
-> UUID v7 содержит timestamp в старших битах — монотонно возрастает, что устраняет фрагментацию B-tree индекса. Рекомендуется вместо v4 для новых проектов на PG 17+.
+> UUID v7 содержит timestamp в старших битах — монотонно возрастает, что устраняет фрагментацию B-tree индекса. Рекомендуется вместо v4: в PG 18+ — `DEFAULT uuidv7()`, в старых версиях — генерировать в приложении.
 
 ---
 
@@ -397,7 +398,7 @@ ID записи:          BIGINT GENERATED ALWAYS AS IDENTITY  (или UUID v7)
 Числа:     INTEGER / BIGINT / NUMERIC(p,s) — не FLOAT для денег
 Строки:    TEXT предпочтительнее VARCHAR(n) в PostgreSQL
 Время:     TIMESTAMPTZ — всегда, TIMESTAMP — избегай
-UUID:      gen_random_uuid() (v4) или UUID v7 (PG17+)
+UUID:      gen_random_uuid() (v4) или uuidv7() (PG 18+)
 JSON:      JSONB > JSON (быстрее, индексируется)
   операторы: -> ->> @> ? || -
   индекс: GIN

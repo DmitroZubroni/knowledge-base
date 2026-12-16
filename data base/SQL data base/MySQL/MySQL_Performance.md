@@ -186,12 +186,10 @@ SELECT * FROM users WHERE status = 'active' LIMIT 100;
 -- потом для каждого user:
 SELECT * FROM orders WHERE user_id = ?;
 
--- ✅ JOIN за один запрос
+-- ✅ JOIN за один запрос: LIMIT — внутри, иначе он ограничит строки результата, а не пользователей
 SELECT u.id, u.username, o.id AS order_id, o.amount
-FROM users u
-LEFT JOIN orders o ON u.id = o.user_id
-WHERE u.status = 'active'
-LIMIT 100;
+FROM (SELECT id, username FROM users WHERE status = 'active' ORDER BY id LIMIT 100) u
+LEFT JOIN orders o ON u.id = o.user_id;
 ```
 
 ### Медленный COUNT(*)
@@ -347,7 +345,7 @@ SHOW FULL PROCESSLIST;                     -- полный текст запро
 
 # ── Память ──────────────────────────────────────────────
 innodb_buffer_pool_size     = 4G    # 50-80% RAM
-innodb_log_file_size        = 512M  # больше = реже checkpoint, но дольше восстановление
+innodb_redo_log_capacity    = 2G    # 8.0.30+ (раньше innodb_log_file_size); больше = реже checkpoint, дольше восстановление
 sort_buffer_size            = 4M    # на соединение — для ORDER BY
 join_buffer_size            = 4M    # на JOIN без индекса
 read_rnd_buffer_size        = 4M    # для MyISAM random read

@@ -269,6 +269,11 @@ BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 > - **Non-repeatable Read** — повторный SELECT возвращает другой результат
 > - **Phantom Read** — повторный SELECT возвращает новые строки
 
+> [!warning] Таблица — это стандарт SQL, реальные СУБД отличаются
+> - **PostgreSQL**: default `READ COMMITTED`; `READ UNCOMMITTED` ведёт себя как `READ COMMITTED`; `REPEATABLE READ` (снимок) не допускает и phantom read
+> - **MySQL InnoDB**: default `REPEATABLE READ`
+> - Подробно — [[PG_Transactions]], [[MySQL_Transactions]]
+
 > [!tip] PostgreSQL по умолчанию
 > `READ COMMITTED` — в большинстве случаев достаточно. `REPEATABLE READ` — для отчётов, где важна консистентность снимка данных.
 
@@ -318,8 +323,8 @@ WHERE LOWER(email) = 'test@mail.com'    -- нужен функциональны
 -- LIKE с префиксом %
 WHERE email LIKE '%gmail.com'           -- не использует B-tree
 
--- неявное приведение типов
-WHERE id = '123'                        -- id INTEGER, сравниваем со строкой
+-- приведение типа КОЛОНКИ (константа приводится без проблем: id = '123' индекс использует)
+WHERE phone = 79001112233               -- phone VARCHAR, сравниваем с числом → MySQL приводит каждую строку
 
 -- слишком мало уникальных значений (низкая кардинальность)
 WHERE status = 'active'                 -- если 90% строк active — индекс не нужен
@@ -336,6 +341,7 @@ ORDER BY created_at DESC LIMIT 10       -- индекс для сортиров�
 
 > [!warning] Порядок в составном индексе
 > `INDEX ON orders(user_id, status)` работает для `WHERE user_id = 5` и `WHERE user_id = 5 AND status = 'paid'`, но **НЕ** для `WHERE status = 'paid'` (без user_id).
+> Исключение — *skip scan* (MySQL 8.0.13+, PostgreSQL 18+): индекс используется и без первой колонки, если у неё мало различных значений. Но рассчитывать на это при проектировании не стоит.
 
 ---
 

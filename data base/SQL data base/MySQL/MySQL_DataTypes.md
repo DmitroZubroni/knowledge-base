@@ -80,7 +80,7 @@ status      VARCHAR(10)             -- 'active' (только нужные ба�
 ```
 
 > [!tip] VARCHAR vs TEXT в MySQL
-> В отличие от PostgreSQL, в MySQL `TEXT` и `VARCHAR` хранятся **по-разному**. `VARCHAR` хранится в строке таблицы (быстрее), `TEXT` — отдельно (медленнее для коротких значений). Для полей до 65535 байт предпочитай `VARCHAR`.
+> В InnoDB (формат строк DYNAMIC) и `VARCHAR`, и `TEXT` лежат в строке, если помещаются, а длинные значения выносятся на отдельные страницы. Реальные отличия `TEXT`: индекс только по префиксу, `DEFAULT` только выражением (8.0.13+), лимит размера строки 65 535 байт на все `VARCHAR` вместе (TEXT в него почти не входит). Для коротких полей с индексом — `VARCHAR`.
 
 ### Кодировка и сортировка
 
@@ -161,10 +161,10 @@ status  ENUM('pending', 'paid', 'shipped', 'cancelled') DEFAULT 'pending'
 permissions SET('read', 'write', 'delete', 'admin')
 
 -- использование
-INSERT INTO users (status) VALUES ('active');
+INSERT INTO orders (status) VALUES ('paid');          -- значение не из списка → ошибка (strict mode)
 INSERT INTO articles (permissions) VALUES ('read,write');
 
-SELECT * FROM users WHERE status = 'active';
+SELECT * FROM orders WHERE status = 'paid';
 SELECT * FROM articles WHERE FIND_IN_SET('write', permissions);
 ```
 
@@ -219,8 +219,10 @@ SELECT JSON_ARRAY(1, 2, 3);
 ### Индекс на JSON поле (через виртуальную колонку)
 
 ```sql
--- MySQL не поддерживает прямой индекс на JSON
--- Решение: виртуальная колонка + индекс
+-- Индекс на весь JSON-документ (как GIN в PG) нельзя
+-- Решение: виртуальная колонка + индекс (или функциональный индекс 8.0.13+:
+--   CREATE INDEX idx ON events ((CAST(payload->>'$.action' AS CHAR(50))));
+--   для массивов — multi-valued index 8.0.17+)
 
 ALTER TABLE events
     ADD COLUMN action VARCHAR(50) GENERATED ALWAYS AS (payload ->> '$.action') VIRTUAL;
@@ -232,7 +234,7 @@ SELECT * FROM events WHERE action = 'login';
 ```
 
 > [!note] JSON vs JSONB
-> MySQL хранит JSON как текст с валидацией — нет бинарного формата как в PostgreSQL JSONB. Прямой GIN-индекс на JSON-поле невозможен — нужны виртуальные колонки.
+> MySQL хранит `JSON` в **бинарном** формате (как JSONB в PostgreSQL) — с быстрым доступом к полям. Но GIN-подобного индекса на весь документ нет — индексируют конкретные пути (виртуальная колонка / функциональный / multi-valued индекс).
 
 ---
 
@@ -341,7 +343,7 @@ JSON:                JSON + виртуальная колонка для инд�
 
 Специальные:
   ENUM         — фиксированный список (ALTER TABLE для добавления)
-  JSON         — хранится как текст, индекс через виртуальную колонку
+  JSON         — бинарный формат, индекс через виртуальную колонку / функциональный
   BOOLEAN      — алиас TINYINT(1)
   UUID()       — генерация, хранить в CHAR(36) или BINARY(16)
 

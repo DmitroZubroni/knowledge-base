@@ -146,8 +146,8 @@ WHERE variable_name = 'Innodb_buffer_pool_reads';
 > Журнал повтора — записывает все изменения для восстановления после сбоя. Аналог WAL в PostgreSQL. Круговой буфер фиксированного размера.
 
 ```ini
-innodb_log_file_size = 256M        # размер одного redo log файла
-innodb_log_files_in_group = 2      # количество файлов (ib_logfile0, ib_logfile1)
+innodb_redo_log_capacity = 512M    # MySQL 8.0.30+: общий размер redo log
+# до 8.0.30: innodb_log_file_size × innodb_log_files_in_group (ib_logfile0, ib_logfile1)
 innodb_flush_log_at_trx_commit = 1 # 1 = fsync при каждом COMMIT (надёжно)
                                    # 2 = сброс в OS cache (потеря до 1 сек)
                                    # 0 = раз в секунду (самый быстрый, небезопасно)
@@ -237,9 +237,10 @@ KILL        <id>;                  -- убить соединение
 ├── myapp/                         ← папка БД
 │   ├── users.ibd                  ← данные + индексы таблицы (file-per-table)
 │   └── orders.ibd
-├── ibdata1                        ← системный tablespace (undo log, data dictionary)
-├── ib_logfile0                    ← redo log (файл 0)
-├── ib_logfile1                    ← redo log (файл 1)
+├── ibdata1                        ← системный tablespace (change buffer, doublewrite в старых версиях)
+├── mysql.ibd                      ← data dictionary (MySQL 8.0)
+├── undo_001, undo_002             ← undo tablespaces (8.0)
+├── #innodb_redo/                  ← redo log (8.0.30+; раньше ib_logfile0/1)
 ├── binlog.000001                  ← binary log (для репликации)
 ├── binlog.index
 ├── mysql.sock                     ← Unix socket
@@ -265,7 +266,7 @@ general_log_file    = /var/log/mysql/general.log
 
 # ── Память ──────────────────────────────────────────────
 innodb_buffer_pool_size     = 4G        # 50-80% RAM — самый важный параметр
-innodb_log_file_size        = 512M      # больше = меньше checkpoint pressure
+innodb_redo_log_capacity    = 2G        # 8.0.30+; больше = меньше checkpoint pressure
 innodb_log_buffer_size      = 64M       # буфер redo log в памяти
 key_buffer_size             = 32M       # кэш индексов MyISAM (если используется)
 tmp_table_size              = 64M       # размер временных таблиц в памяти

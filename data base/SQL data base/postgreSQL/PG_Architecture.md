@@ -28,7 +28,7 @@
 │  parser     │                    │  bgwriter           │
 │  rewriter   │                    │  walwriter          │
 │  planner    │                    │  autovacuum         │
-│  executor   │                    │  stats collector    │
+│  executor   │                    │  (stats — в shmem)  │
 └──────┬──────┘                    │  wal sender/receiver│
        │                           └─────────────────────┘
 ┌──────▼──────────────────────────────────────────────────┐
@@ -77,7 +77,7 @@ ps aux | grep postgres
 | **bgwriter** | фоново записывает грязные страницы из shared buffers на диск |
 | **walwriter** | сбрасывает WAL-буфер на диск |
 | **autovacuum launcher** | запускает autovacuum workers для очистки мёртвых версий строк |
-| **stats collector** | собирает статистику использования (pg_stat_*) |
+| ~~stats collector~~ | до PG 15 — отдельный процесс; с PG 15 статистика `pg_stat_*` хранится в shared memory |
 | **wal sender** | отправляет WAL реплике (при репликации) |
 | **wal receiver** | получает WAL от мастера (на реплике) |
 
@@ -134,9 +134,10 @@ effective_cache_size = 4GB      # подсказка планировщику: �
   2. В любой момент — сбой питания → данные потеряны
 
 С WAL (надёжно):
-  1. Записать изменение в WAL на диск (fsync)
-  2. Изменить страницу в памяти (shared buffers)
-  3. Фоново (bgwriter/checkpoint) сбросить страницу на диск
+  1. Изменить страницу в shared buffers + добавить запись в WAL-буфер
+  2. При COMMIT — WAL сбрасывается на диск (fsync); COMMIT подтверждён
+  3. Сама страница данных уходит на диск позже (bgwriter/checkpoint)
+  Правило: WAL-запись на диске раньше, чем изменённая страница
   При сбое: воспроизвести WAL → база консистентна
 ```
 
@@ -286,7 +287,7 @@ port = 5432
 # pg_hba.conf — правила аутентификации
 # TYPE  DATABASE  USER  ADDRESS       METHOD
 local   all       all                 peer
-host    all       all   127.0.0.1/32  md5
+host    all       all   127.0.0.1/32  scram-sha-256   # md5 deprecated с PG 18
 host    myapp     app   10.0.0.0/8    scram-sha-256
 ```
 

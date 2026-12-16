@@ -1,8 +1,9 @@
+# Redis
+
 > **Теги:** #nosql #redis #cache #конспект
+
 > [!abstract] Связи
 > [[main]] | [[main SQL DB]] | [[NoSQL_DB]]
-
-# Redis
 
 ---
 
@@ -92,8 +93,8 @@ SET user:42 newJson
 RPUSH queue:emails "email1" "email2"  # добавить в хвост
 LPUSH queue:emails "urgent"            # добавить в голову
 LRANGE queue:emails 0 -1              # все элементы
-RPOP queue:emails                      # извлечь из хвоста (FIFO)
-LPOP queue:emails                      # извлечь из головы (LIFO)
+RPOP queue:emails                      # извлечь из хвоста (RPUSH + RPOP = стек, LIFO)
+LPOP queue:emails                      # извлечь из головы (RPUSH + LPOP = очередь, FIFO)
 LLEN queue:emails                      # длина
 LINDEX queue:emails 0                  # элемент по индексу
 
@@ -150,9 +151,9 @@ ZINCRBY leaderboard 100 "player1"    # увеличить score
 
 # Диапазоны
 ZRANGE leaderboard 0 -1 WITHSCORES          # все, по возрастанию
-ZREVRANGE leaderboard 0 9 WITHSCORES        # топ-10, по убыванию
-ZRANGEBYSCORE leaderboard 1000 2000         # score в диапазоне [1000, 2000]
-ZRANGEBYSCORE leaderboard -inf +inf         # все
+ZRANGE leaderboard 0 9 REV WITHSCORES       # топ-10, по убыванию (Redis 6.2+; раньше ZREVRANGE)
+ZRANGE leaderboard 1000 2000 BYSCORE        # score в [1000, 2000] (раньше ZRANGEBYSCORE)
+ZRANGE leaderboard -inf +inf BYSCORE        # все
 
 ZCARD leaderboard       # количество элементов
 ZCOUNT leaderboard 1000 2000  # количество в диапазоне score
@@ -496,9 +497,11 @@ if (lock.acquire("order:123", ownerId, Duration.ofSeconds(30))) {
 > [!warning] Проверь владельца перед release!
 > Без Lua скрипта возможна race condition: ты проверяешь что ключ твой, потом TTL истекает, другой поток захватывает лок, ты удаляешь чужой лок. Lua скрипт выполняется атомарно — этот сценарий исключён.
 
-### Redlock — для высокой надёжности
+### Redisson RLock и Redlock
 
-Для критичных сценариев (финансовые операции) используй Redlock — алгоритм блокировки на N независимых Redis нодах:
+Redisson даёт готовый лок с watchdog-продлением. Важно: `getLock()` на кластере — это **обычный** лок на одном мастере (при failover его можно потерять), а не Redlock.
+
+Redlock — алгоритм на N **независимых** Redis-мастерах; его корректность оспаривается (паузы GC, скачки часов). Для финансовых операций лок в Redis — только оптимизация: корректность обеспечивает БД (транзакция, `SELECT ... FOR UPDATE`, уникальный ключ, fencing token).
 
 ```java
 // Через библиотеку Redisson
@@ -736,7 +739,7 @@ appendfsync everysec  # fsync каждую секунду — баланс ск�
 ```
 
 > [!tip] Рекомендация для продакшена
-> Использовать **оба**: RDB для быстрого cold start после перезапуска + AOF для минимальной потери данных.
+> Использовать **оба**: AOF для минимальной потери данных + RDB-снапшоты для бэкапов. При старте с включённым AOF Redis грузит именно AOF; с Redis 7 он хранится как RDB-база + инкременты (`aof-use-rdb-preamble`), поэтому старт тоже быстрый.
 
 ---
 
@@ -801,7 +804,7 @@ spring:
 ```
 
 > [!warning] Ограничение кластера
-> Операции над несколькими ключами (`MGET`, `MSET`, транзакции) работают только если все ключи на одной ноде. Используй hash tags для группировки: `{user:42}:name` и `{user:42}:email` попадут в одну ноду.
+> Операции над несколькими ключами (`MGET`, `MSET`, транзакции, Lua) работают только если все ключи в **одном hash slot** (иначе `CROSSSLOT`). Используй hash tags для группировки: `{user:42}:name` и `{user:42}:email` попадут в одну ноду.
 
 ---
 
@@ -902,7 +905,7 @@ Cache Stampede — 100 запросов на истёкший ключ → уб�
   Решение: Mutex lock (SET NX) / Probabilistic early expiration / Stale-While-Revalidate
 
 Distributed Lock: SET NX EX + Lua для атомарного release
-  Prodation: Redisson Redlock для нескольких нод
+  Production: Redisson (watchdog); корректность критичных операций — на стороне БД
 
 Rate Limiting:
   Fixed window  — INCR + EXPIRE (просто, но edge case на границе окна)

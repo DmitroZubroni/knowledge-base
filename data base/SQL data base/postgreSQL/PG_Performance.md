@@ -190,11 +190,14 @@ SELECT * FROM users LIMIT 100;
 -- потом для каждого:
 SELECT * FROM orders WHERE user_id = ?;
 
--- ✅ Один JOIN:
+-- ✅ Один запрос: сначала 100 пользователей, потом их заказы
+-- (LIMIT 100 после JOIN ограничил бы 100 СТРОК результата, а не пользователей)
 SELECT u.*, o.*
-FROM users u
-LEFT JOIN orders o ON u.id = o.user_id
-LIMIT 100;
+FROM (SELECT * FROM users ORDER BY id LIMIT 100) u
+LEFT JOIN orders o ON u.id = o.user_id;
+
+-- ✅ Или второй запрос пачкой (так делает Hibernate batch fetch):
+SELECT * FROM orders WHERE user_id = ANY(:userIds);
 ```
 
 ### Медленный COUNT(*)
@@ -265,7 +268,7 @@ ANALYZE orders;
 -- посмотреть состояние autovacuum
 SELECT
     schemaname,
-    tablename,
+    relname,            -- в pg_stat_user_tables колонка relname (tablename — в pg_tables)
     n_dead_tup,
     n_live_tup,
     round(n_dead_tup * 100.0 / NULLIF(n_live_tup + n_dead_tup, 0), 1) AS dead_pct,
@@ -284,8 +287,10 @@ autovacuum_vacuum_threshold = 50           # минимум dead tuples для �
 autovacuum_vacuum_scale_factor = 0.2       # + 20% от размера таблицы
 autovacuum_analyze_threshold = 50
 autovacuum_analyze_scale_factor = 0.1
+```
 
-# для высоконагруженных таблиц — переопределить на уровне таблицы
+```sql
+-- для высоконагруженных таблиц — переопределить на уровне таблицы
 ALTER TABLE orders SET (
     autovacuum_vacuum_scale_factor = 0.01, -- срабатывать при 1% dead tuples
     autovacuum_analyze_scale_factor = 0.01
@@ -352,6 +357,8 @@ ORDER BY idx_scan DESC;
 PgBouncer режимы:
   session     — одно PG соединение на сессию клиента (как без пулера)
   transaction — одно PG соединение на транзакцию (рекомендуется)
+                ⚠️ ломает сессионное состояние: SET, temp tables, сессионные advisory locks,
+                   LISTEN; prepared statements — только с PgBouncer 1.21+
   statement   — одно PG соединение на запрос (ограничения)
 ```
 

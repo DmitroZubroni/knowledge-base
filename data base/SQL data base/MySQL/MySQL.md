@@ -34,7 +34,7 @@
 ```
 MySQL — реляционная СУБД с открытым исходным кодом.
 Версия 1.0 — 1995. Владелец — Oracle Corporation (с 2010).
-Текущая стабильная версия — MySQL 8.0 / 8.4 LTS.
+Текущая LTS — MySQL 8.4 (8.0 — end of life с апреля 2026); 9.x — innovation-релизы.
 
 Ключевые особенности:
   - Pluggable Storage Engines (InnoDB, MyISAM, Memory и др.)
@@ -83,7 +83,8 @@ mysqldump -u root -p --single-transaction --routines --triggers myapp > myapp.sq
 | Движок | Pluggable (InnoDB default) | Единый |
 | MVCC | InnoDB | Нативный |
 | Arrays | ❌ | ✅ |
-| JSONB | ❌ (только JSON) | ✅ |
+| JSON | `JSON` (бинарный формат внутри) | `JSON` / `JSONB` |
+| Индекс по JSON | функциональный / multi-valued (8.0.13+) | GIN по всему документу |
 | RETURNING | ❌ | ✅ |
 | Window functions | 8.0+ | Давно |
 | CTE | 8.0+ | Давно |

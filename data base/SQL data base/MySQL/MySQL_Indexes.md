@@ -19,7 +19,7 @@
 
 С индексом (B-tree):
   → спускаемся по дереву → O(log n)
-  → ~20 шагов вместо 1 000 000 чтений
+  → 3–4 уровня дерева (в узле сотни ключей) вместо 1 000 000 строк
 ```
 
 ---
@@ -84,17 +84,18 @@ WHERE LOWER(email) = 'test@mail.com'
 WHERE username LIKE '%alex'
 WHERE username LIKE '%alex%'
 
--- ❌ неравенство на первой колонке составного индекса
+-- ❌ запрос без первой колонки составного индекса
 -- INDEX ON (user_id, status)
-WHERE status = 'paid'                  -- без user_id
+WHERE status = 'paid'                  -- без user_id (кроме skip scan, 8.0.13+)
 
 -- ❌ OR между разными колонками (без отдельных индексов)
 WHERE email = 'a@b.com' OR username = 'alex'
 
--- ❌ неявное приведение типов
-WHERE id = '123'                       -- id INT, '123' строка → конвертация
+-- ❌ приведение типа КОЛОНКИ
+WHERE phone = 79001112233              -- phone VARCHAR, число → MySQL приводит каждую строку
+-- (а вот id = '123' при id INT — нормально: приводится константа)
 
--- ❌ IS NULL (в InnoDB поддерживается, но часто игнорируется планировщиком)
+-- ✅ IS NULL / IS NOT NULL индекс использовать могут (type = ref_or_null)
 ```
 
 ---
@@ -129,7 +130,7 @@ CREATE TABLE orders (
 
 > [!tip] UUID как Primary Key
 > UUID v4 случаен — вставки в случайные позиции B-tree вызывают фрагментацию и page splits. Для UUID предпочти:
-> - UUID v7 (монотонный, MySQL 8.0+)
+> - UUID v7 (монотонный; в MySQL встроенной функции нет — генерировать в приложении)
 > - `BINARY(16)` + `UUID_TO_BIN(uuid, 1)` (swap flag для монотонности)
 > - Оставь `BIGINT AUTO_INCREMENT` как PK, UUID — как отдельное поле с UNIQUE
 
@@ -263,13 +264,14 @@ WHERE MATCH(title, content) AGAINST (
 -- "фраза" точная фраза
 -- * префикс: mysql*
 
--- Query Expansion Mode — расширение запроса синонимами
+-- Query Expansion Mode — двухпроходный поиск: слова из лучших результатов
+-- первого прохода добавляются в запрос (не словарь синонимов)
 SELECT * FROM articles
 WHERE MATCH(title, content) AGAINST ('mysql' WITH QUERY EXPANSION);
 ```
 
 > [!note] Минимальная длина слова
-> По умолчанию MySQL не индексирует слова короче 4 символов (`ft_min_word_len = 4` для MyISAM, `innodb_ft_min_token_size = 3` для InnoDB). Для поиска по коротким словам измени параметр и перестрой индекс.
+> По умолчанию слова короче порога не индексируются: InnoDB — короче 3 символов (`innodb_ft_min_token_size = 3`), MyISAM — короче 4 (`ft_min_word_len = 4`). Для поиска по коротким словам измени параметр и перестрой индекс.
 
 > [!tip] Full-text vs LIKE
 > `MATCH ... AGAINST` значительно быстрее `LIKE '%слово%'` на больших таблицах, плюс поддерживает ранжирование по релевантности. Для сложного полнотекстового поиска рассмотри Elasticsearch.

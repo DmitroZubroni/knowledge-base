@@ -33,7 +33,7 @@ CREATE TABLE users (
 | `SMALLINT` | целое малое | -32 768 .. 32 767 |
 | `INTEGER` / `INT` | целое | -2.1B .. 2.1B |
 | `BIGINT` | целое большое | -9.2E18 .. 9.2E18 |
-| `SERIAL` | auto-increment INT | 1 .. 2.1B |
+| `SERIAL` | auto-increment INT (в PG 10+ лучше `GENERATED ... AS IDENTITY`) | 1 .. 2.1B |
 | `BIGSERIAL` | auto-increment BIGINT | 1 .. 9.2E18 |
 | `DECIMAL(p,s)` / `NUMERIC` | точное дробное | до 131072 цифр |
 | `REAL` | float 4 байта | ~6 знаков |
@@ -54,7 +54,7 @@ CREATE TABLE users (
 | `DATE` | только дата `2024-01-15` |
 | `TIME` | только время `14:30:00` |
 | `TIMESTAMP` | дата + время без TZ |
-| `TIMESTAMPTZ` | дата + время с TZ (PostgreSQL) |
+| `TIMESTAMPTZ` | момент времени (PostgreSQL): хранится в UTC, выводится в TZ сессии — сам пояс не хранится |
 | `INTERVAL` | промежуток времени |
 
 ### Прочие
@@ -101,8 +101,8 @@ CREATE TABLE orders (
 | `CASCADE` | удалить/обновить дочерние записи вместе с родителем |
 | `SET NULL` | установить NULL в дочерней записи |
 | `SET DEFAULT` | установить DEFAULT в дочерней записи |
-| `RESTRICT` | запретить удаление/изменение при наличии дочерних |
-| `NO ACTION` | как RESTRICT, но проверяется в конце транзакции |
+| `RESTRICT` | запретить удаление/изменение при наличии дочерних (проверка сразу) |
+| `NO ACTION` | **по умолчанию**; как RESTRICT, но для `DEFERRABLE`-ограничения проверку можно отложить до COMMIT |
 
 > [!tip] Рекомендация
 > `ON DELETE CASCADE` — для зависимых сущностей (order_items → orders).
@@ -156,9 +156,9 @@ DROP TABLE IF EXISTS users;
 DROP TABLE users CASCADE;
 
 -- очистить таблицу (быстро, без логирования каждой строки)
-TRUNCATE TABLE users;
+TRUNCATE TABLE users;                   -- PostgreSQL: счётчик SERIAL/IDENTITY НЕ сбрасывается
 
--- очистить + сбросить счётчики SERIAL
+-- очистить + сбросить счётчики SERIAL (PostgreSQL)
 TRUNCATE TABLE users RESTART IDENTITY;
 
 -- очистить + каскадно
@@ -166,8 +166,8 @@ TRUNCATE TABLE users CASCADE;
 ```
 
 > [!warning] DROP vs TRUNCATE vs DELETE
-> - `DELETE` — удаляет строки по условию, логирует каждую, можно откатить
-> - `TRUNCATE` — удаляет все строки сразу, быстрее, сбрасывает sequences
+> - `DELETE` — удаляет строки по условию, логирует каждую, можно откатить, срабатывают триггеры
+> - `TRUNCATE` — удаляет все строки сразу, быстрее. PostgreSQL: транзакционен (откатывается), счётчик сбрасывает только с `RESTART IDENTITY`. MySQL: неявный COMMIT (не откатить), `AUTO_INCREMENT` сбрасывается
 > - `DROP` — удаляет саму таблицу со структурой
 
 ---

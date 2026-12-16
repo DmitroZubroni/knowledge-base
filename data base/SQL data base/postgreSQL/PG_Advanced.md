@@ -149,10 +149,12 @@ hot_standby = on                     # разрешить чтение с реп
 # PRIMARY: синхронная репликация — транзакция не фиксируется
 # пока реплика не подтвердит получение WAL
 synchronous_standby_names = 'replica1'
-synchronous_commit = on              # default
+synchronous_commit = on              # default; remote_apply — ждать и применения на реплике
 
-# асинхронная (возможна потеря данных при сбое мастера)
-synchronous_commit = off
+# асинхронная (default) — synchronous_standby_names пуст
+synchronous_standby_names = ''
+# ⚠️ synchronous_commit = off — это другое: COMMIT не ждёт даже локального fsync WAL
+#    (можно потерять последние транзакции при падении самого primary)
 ```
 
 | Режим | Потеря данных при сбое | Производительность |
@@ -215,7 +217,7 @@ SELECT * FROM pg_publication_tables;
 
 -- создание tsvector
 SELECT to_tsvector('russian', 'Быстрая коричневая лиса прыгает');
--- → 'быстр':1 'коричнев':2 'лис':3 'прыгает':4
+-- → 'быстр':1 'коричнев':2 'лис':3 'прыга':4   (слова приведены к основе — stemming)
 
 -- создание tsquery
 SELECT to_tsquery('russian', 'лис & прыгает');
@@ -296,7 +298,7 @@ DROP EXTENSION <name>;
 | `PostGIS` | геопространственные данные |
 | `pg_partman` | автоуправление партициями |
 | `TimescaleDB` | временные ряды |
-| `pg_vector` | векторные эмбеддинги (AI/ML) |
+| `pgvector` (`CREATE EXTENSION vector`) | векторные эмбеддинги (AI/ML) |
 | `pg_cron` | планировщик задач внутри PG |
 | `pgaudit` | аудит SQL-операций |
 
@@ -309,7 +311,7 @@ SELECT * FROM users WHERE username ILIKE '%alex%';
 -- pgcrypto — хэширование паролей
 CREATE EXTENSION pgcrypto;
 INSERT INTO users (password) VALUES (crypt('mypassword', gen_salt('bf')));
-SELECT * FROM users WHERE password = crypt('mypassword', password);
+SELECT * FROM users WHERE username = 'alice' AND password = crypt('mypassword', password);
 
 -- pg_cron — расписание внутри PostgreSQL
 CREATE EXTENSION pg_cron;
@@ -490,7 +492,7 @@ Full-Text Search:
   pgcrypto           — хэширование, шифрование
   PostGIS            — геоданные
   pg_partman         — партиции
-  pg_vector          — AI эмбеддинги
+  pgvector           — AI эмбеддинги
 
 Материализованные view:
   Предвычисленные результаты тяжёлых запросов

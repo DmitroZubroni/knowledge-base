@@ -35,18 +35,19 @@ server-id           = 1               # уникальный ID сервера
 log_bin             = /var/log/mysql/binlog
 binlog_format       = ROW             # ROW / STATEMENT / MIXED
 binlog_row_image    = FULL            # FULL / MINIMAL / NOBLOB
-expire_logs_days    = 7               # хранить binlog 7 дней
+binlog_expire_logs_seconds = 604800  # хранить binlog 7 дней (expire_logs_days — устарел)
 max_binlog_size     = 100M
 ```
 
 ```sql
 -- создать пользователя для репликации
-CREATE USER 'replicator'@'%' IDENTIFIED WITH mysql_native_password BY 'StrongPass123!';
-GRANT REPLICATION SLAVE ON *.* TO 'replicator'@'%';
-FLUSH PRIVILEGES;
+-- caching_sha2_password (default): реплике нужен TLS или SOURCE_SSL / GET_SOURCE_PUBLIC_KEY=1
+-- (mysql_native_password выключен по умолчанию в 8.4 и удалён в 9.0)
+CREATE USER 'replicator'@'%' IDENTIFIED BY 'StrongPass123!';
+GRANT REPLICATION SLAVE ON *.* TO 'replicator'@'%';   -- FLUSH PRIVILEGES после GRANT не нужен
 
 -- посмотреть текущую позицию binlog
-SHOW MASTER STATUS\G
+SHOW BINARY LOG STATUS\G      -- 8.2+; в 8.0: SHOW MASTER STATUS
 -- File: binlog.000003, Position: 154
 ```
 
@@ -59,7 +60,7 @@ server-id           = 2
 relay_log           = /var/log/mysql/relay-bin
 read_only           = ON              # запретить запись на реплику
 super_read_only     = ON              # запретить даже SUPER пользователям
-log_slave_updates   = ON              # реплика тоже пишет в binlog (для каскада)
+log_replica_updates = ON              # реплика тоже пишет в binlog (для каскада); ON по умолчанию в 8.0
 ```
 
 ```sql
@@ -98,7 +99,7 @@ SHOW REPLICA STATUS\G                 -- SHOW SLAVE STATUS в 5.7
 # my.cnf (на обоих серверах)
 gtid_mode           = ON
 enforce_gtid_consistency = ON
-log_slave_updates   = ON
+log_replica_updates = ON
 ```
 
 ```sql
@@ -130,11 +131,11 @@ SELECT @@GLOBAL.gtid_executed;
 -- состояние реплики
 SHOW REPLICA STATUS\G
 
--- лаг репликации
-SELECT TIMESTAMPDIFF(SECOND,
-    MIN(last_queued_transaction_start_queue_timestamp),
-    NOW()
-) AS replication_lag_sec
+-- лаг репликации: Seconds_Behind_Source в SHOW REPLICA STATUS
+-- (точнее — pt-heartbeat: пишет timestamp на source и сравнивает на реплике)
+SELECT worker_id,
+       last_applied_transaction,
+       applying_transaction_original_commit_timestamp
 FROM performance_schema.replication_applier_status_by_worker;
 
 -- бинлог файлы на мастере
@@ -261,8 +262,10 @@ SELECT * FROM orders PARTITION (p2024) WHERE user_id = 5;
 > [!tip] Partition Pruning
 > MySQL автоматически пропускает нерелевантные партиции. Убедись что WHERE использует ключ партиционирования:
 > ```sql
-> EXPLAIN SELECT * FROM orders WHERE YEAR(created_at) = 2024;
+> EXPLAIN SELECT * FROM orders
+> WHERE created_at >= '2024-01-01' AND created_at < '2025-01-01';
 > -- partitions: p2024 ← только одна партиция!
+> -- условие пишем по самой колонке, а не YEAR(created_at) = 2024
 > ```
 
 > [!warning] Ограничения партиционирования
@@ -299,7 +302,10 @@ BEGIN
     -- проверить баланс
     SELECT balance INTO from_balance FROM accounts WHERE id = from_id FOR UPDATE;
 
-    IF from_balance < amount THEN
+    IF from_balance IS NULL THEN            -- счёта нет: NULL < amount даёт NULL → ушли бы в ELSE
+        ROLLBACK;
+        SET result = 'ERROR: Account not found';
+    ELSEIF from_balance < amount THEN
         ROLLBACK;
         SET result = 'ERROR: Insufficient funds';
     ELSE
@@ -324,8 +330,7 @@ DELIMITER $$
 
 CREATE FUNCTION get_user_total(user_id_param INT)
 RETURNS DECIMAL(12,2)
-READS SQL DATA
-DETERMINISTIC
+READS SQL DATA      -- не DETERMINISTIC: результат зависит от данных в таблице
 BEGIN
     DECLARE total DECIMAL(12,2) DEFAULT 0;
 
@@ -358,6 +363,17 @@ DROP FUNCTION IF EXISTS get_user_total;
 ## 🔹 Триггеры
 
 ```sql
+-- таблица аудита — обычной командой, до смены DELIMITER
+CREATE TABLE audit_log (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    table_name VARCHAR(50),
+    operation  ENUM('INSERT', 'UPDATE', 'DELETE'),
+    old_data   JSON,
+    new_data   JSON,
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    changed_by VARCHAR(100) DEFAULT (USER())
+);
+
 DELIMITER $$
 
 -- триггер: автоматически обновлять updated_at
@@ -369,16 +385,6 @@ BEGIN
 END$$
 
 -- триггер: аудит изменений
-CREATE TABLE audit_log (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    table_name VARCHAR(50),
-    operation  ENUM('INSERT', 'UPDATE', 'DELETE'),
-    old_data   JSON,
-    new_data   JSON,
-    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    changed_by VARCHAR(100) DEFAULT (USER())
-);
-
 CREATE TRIGGER trg_orders_after_update
     AFTER UPDATE ON orders
     FOR EACH ROW
@@ -465,9 +471,9 @@ DROP EVENT IF EXISTS evt_cleanup_old_logs;
 -- настройка минимальной длины слова
 SHOW VARIABLES LIKE 'innodb_ft_min_token_size';  -- default 3
 
--- изменить (требует перестройки индекса)
-SET GLOBAL innodb_ft_min_token_size = 2;
-OPTIMIZE TABLE articles;               -- пересобрать full-text индекс
+-- изменить: параметр НЕ динамический → my.cnf + рестарт, затем пересоздать индекс
+-- [mysqld] innodb_ft_min_token_size = 2
+ALTER TABLE articles DROP INDEX idx_articles_fts, ADD FULLTEXT INDEX idx_articles_fts (title, content);
 
 -- стоп-слова (слова, которые не индексируются)
 SELECT * FROM information_schema.INNODB_FT_DEFAULT_STOPWORD;

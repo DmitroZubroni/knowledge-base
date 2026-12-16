@@ -11,12 +11,12 @@
 
 ```
 frontend/
-├── основы/
+├── base/
 │   ├── 01_HTML/          → [[HTML_Index]]       Разметка, семантика, DOM, формы
 │   ├── 02_CSS/           → [[CSS_Index]]        Стили, Flexbox, Grid, анимации
 │   └── 03_JavaScript/    → [[JS_Index]]         Язык, DOM API, асинхронность, TS
-├── инструменты/          → [[Tools_Index]]      Vite, npm, Webpack, ESLint
-└── фреймворки/
+├── tools/                → [[Tools_Index]]      Vite, npm, Webpack, ESLint
+└── framework/
     ├── React/            → [[React_Index]]      Компоненты, хуки, экосистема
     ├── Vue/              → [[Vue_Index]]         Options/Composition API, экосистема
     └── Angular/          → [[Angular_Index]]    Модули, сервисы, RxJS

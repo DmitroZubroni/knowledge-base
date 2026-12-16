@@ -14,25 +14,33 @@
 export const PI = 3.14159
 export function add(a, b) { return a + b }
 export class Calculator { }
+```
 
-// utils.js — экспорт по умолчанию
+```javascript
+// utils.js — экспорт по умолчанию (один на модуль)
 export default function formatDate(date) {
   return date.toLocaleDateString('ru')
 }
+```
 
+```javascript
 // main.js — импорт
-import formatDate from './utils.js'              // default
-import { PI, add } from './math.js'              // named
+import formatDate from './utils.js'              // default — имя выбирает импортирующий
+import { PI, add } from './math.js'              // named — имена как в экспорте
 import { add as sum } from './math.js'           // переименование
-import * as MathLib from './math.js'             // всё
+import * as MathLib from './math.js'             // всё: MathLib.PI, MathLib.add
 
-// Динамический импорт (lazy loading)
-const { add } = await import('./math.js')
+// Динамический импорт (lazy loading) — отдельный чанк, грузится по требованию
+const { Calculator } = await import('./math.js')
+```
 
-// Реэкспорт
+```javascript
+// index.js — реэкспорт (barrel-файл)
 export { add, PI } from './math.js'
 export { default as formatDate } from './utils.js'
 ```
+
+В браузере модуль подключается через `<script type="module" src="main.js">` — такие скрипты по умолчанию `defer` и всегда в strict mode.
 
 ---
 
@@ -104,7 +112,8 @@ items.forEach(item => {
   li.textContent = item
   fragment.appendChild(li)
 })
-ul.appendChild(fragment)  // один reflow вместо N
+ul.appendChild(fragment)  // одна вставка в DOM вместо N
+// Современная альтернатива: ul.append(...items.map(createLi)) или ul.replaceChildren(...)
 ```
 
 ---
@@ -115,7 +124,7 @@ ul.appendChild(fragment)  // один reflow вместо N
 // Добавление слушателя
 el.addEventListener('click', handler)
 el.addEventListener('click', handler, { once: true })    // один раз
-el.addEventListener('click', handler, { passive: true }) // для scroll
+el.addEventListener('touchstart', handler, { passive: true }) // для touch/wheel: обещаем не вызывать preventDefault
 el.removeEventListener('click', handler)
 
 // Объект события

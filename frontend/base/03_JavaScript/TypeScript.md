@@ -11,15 +11,19 @@
 
 TypeScript — надмножество JavaScript. Добавляет статическую типизацию, компилируется в JS. Ошибки типов обнаруживаются **при написании кода**, а не в runtime.
 
-```typescript
+```javascript
 // JS — ошибка обнаруживается только в runtime
 function add(a, b) { return a + b }
 add(1, '2')  // '12' — неожиданно, но не ошибка
+```
 
+```typescript
 // TS — ошибка видна сразу в IDE
 function add(a: number, b: number): number { return a + b }
-add(1, '2')  // ошибка: Argument of type 'string' is not assignable to type 'number'
+add(1, '2')  // ошибка: Argument of type 'string' is not assignable to parameter of type 'number'
 ```
+
+Типы существуют только на этапе компиляции: в runtime их нет, поэтому данные извне (JSON из API) TS не проверяет — для этого нужна runtime-валидация (zod и т.п.).
 
 ---
 
@@ -152,13 +156,17 @@ function area(shape: Shape): number {
   switch (shape.kind) {
     case 'circle': return Math.PI * shape.radius ** 2
     case 'rect':   return shape.width * shape.height
-    // TS знает что все случаи покрыты
+    default: {
+      // exhaustive check: добавишь новый kind — здесь будет ошибка компиляции
+      const never: never = shape
+      throw new Error(`Unknown shape: ${never}`)
+    }
   }
 }
 ```
 
 ---
 
-## 🔗 Смотри також
+## 🔗 Смотри также
 > - [[JS_Basics]] — базовый JavaScript
 > - [[React_Core]] — TypeScript в React компонентах

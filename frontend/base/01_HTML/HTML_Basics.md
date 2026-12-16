@@ -35,7 +35,7 @@
  ↑                              ↑
 открывающий тег          закрывающий тег
 
-<img src="photo.jpg" alt="Фото">   ← самозакрывающийся
+<img src="photo.jpg" alt="Фото">   ← пустой (void) элемент: закрывающего тега нет
 ```
 
 ---
@@ -61,7 +61,7 @@
 <div hidden>                <!-- скрыть элемент -->
 
 <!-- Специфичные -->
-<a href="/about" target="_blank">   <!-- ссылка, открыть в новой вкладке -->
+<a href="https://example.com" target="_blank" rel="noopener">  <!-- новая вкладка; noopener — новая страница не получит window.opener -->
 <img src="img.jpg" alt="описание">  <!-- alt обязателен для accessibility -->
 <input type="text" placeholder="Введите имя" required>
 ```

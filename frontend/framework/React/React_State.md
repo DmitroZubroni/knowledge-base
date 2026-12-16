@@ -115,6 +115,7 @@ const { data: users, isLoading, error } = useQuery({
 })
 
 // Мутация
+const queryClient = useQueryClient()
 const { mutate: createUser, isPending } = useMutation({
   mutationFn: (data: CreateUserDto) => api.createUser(data),
   onSuccess: () => {

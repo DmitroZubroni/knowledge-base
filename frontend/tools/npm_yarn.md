@@ -20,13 +20,13 @@
     "lint": "eslint src --fix"
   },
   "dependencies": {
-    "react": "^18.2.0"
+    "react": "^19.0.0"
   },
   "devDependencies": {
-    "vite": "^5.0.0",
-    "typescript": "^5.0.0"
+    "vite": "^7.0.0",
+    "typescript": "^5.8.0"
   },
-  "engines": { "node": ">=18" }
+  "engines": { "node": ">=20" }
 }
 ```
 
@@ -41,6 +41,7 @@
 "react": "18.2.0"   — точная версия
 "react": "^18.2.0"  — 18.x.x (minor и patch можно обновлять)
 "react": "~18.2.0"  — 18.2.x (только patch)
+"pkg":   "^0.3.1"   — 0.3.x: для 0.x каретка разрешает только patch
 "react": "*"        — любая (не использовать)
 ```
 
@@ -58,7 +59,7 @@ npm uninstall lodash
 npm update               # обновить в рамках semver
 npm run dev              # запустить скрипт
 npm run build
-npx create-react-app .   # запустить без установки
+npm create vite@latest . # npx/npm create — запустить пакет без глобальной установки (create-react-app устарел)
 
 # yarn
 yarn / yarn install

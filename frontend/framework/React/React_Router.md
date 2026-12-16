@@ -7,7 +7,9 @@
 
 ---
 
-## 🔹 Настройка (React Router v6+)
+## 🔹 Настройка (React Router v6.4+ / v7)
+
+> [!note] В v7 всё импортируется из пакета `react-router`; `react-router-dom` остался как реэкспорт для совместимости.
 
 ```tsx
 // main.tsx

@@ -54,6 +54,7 @@ export const useUsersStore = defineStore('users', () => {
 
 ```vue
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useUsersStore } from '@/stores/users'
 

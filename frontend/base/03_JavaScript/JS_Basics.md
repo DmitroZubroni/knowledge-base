@@ -11,7 +11,7 @@
 
 ```javascript
 var x = 1      // функциональный scope, hoisting, переобъявление — избегать
-let y = 2      // блочный scope, нет hoisting, переприсваивание ✓
+let y = 2      // блочный scope, переприсваивание ✓ (hoisting есть, но до объявления — TDZ)
 const z = 3    // блочный scope, нельзя переприсвоить
 
 const obj = { a: 1 }
@@ -19,9 +19,12 @@ obj.a = 2      // ✓ — меняем содержимое
 obj = {}       // ✗ — нельзя переприсвоить переменную
 
 // Temporal Dead Zone: let/const не доступны до объявления
-console.log(x) // undefined (hoisting var)
-console.log(y) // ReferenceError (TDZ)
-var x = 1; let y = 2
+{
+  console.log(a) // undefined (var поднят и инициализирован undefined)
+  console.log(b) // ReferenceError: Cannot access 'b' before initialization (TDZ)
+  var a = 1
+  let b = 2
+}
 ```
 
 ---
@@ -108,8 +111,9 @@ for (const [key, val] of map) { }
 
 // for...in — по ключам объекта (включая прототип — осторожно)
 for (const key in obj) {
-  if (obj.hasOwnProperty(key)) { } // проверяй только собственные
+  if (Object.hasOwn(obj, key)) { } // только собственные (ES2022; раньше — obj.hasOwnProperty(key))
 }
+// Обычно проще: for (const [key, val] of Object.entries(obj)) { }
 
 // Array методы
 array.forEach(item => { })              // side effects

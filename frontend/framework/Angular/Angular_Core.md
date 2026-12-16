@@ -19,7 +19,7 @@ interface User { id: number; name: string; email: string }
 
 @Component({
   selector: 'app-user-card',
-  standalone: true,               // Standalone (Angular 15+, рекомендуется)
+  standalone: true,               // Standalone (Angular 14+); с Angular 19 — по умолчанию, флаг можно не писать
   imports: [CommonModule],
   template: `
     <div class="card" *ngIf="user">
@@ -105,7 +105,7 @@ export class UserService {
 <p>{{ expression }}</p>                    <!-- интерполяция -->
 <img [src]="imageUrl" [alt]="imageAlt">   <!-- property binding -->
 <button (click)="handleClick($event)">    <!-- event binding -->
-<input [(ngModel)]="value">               <!-- two-way binding -->
+<input [(ngModel)]="value">               <!-- two-way binding (нужен FormsModule в imports) -->
 <div [class.active]="isActive">           <!-- class binding -->
 <div [style.color]="textColor">           <!-- style binding -->
 
@@ -117,6 +117,31 @@ export class UserService {
 ```
 
 ---
+
+## 🔹 Новый control flow (Angular 17+)
+
+Встроенный синтаксис вместо `*ngIf` / `*ngFor` — не нужен `CommonModule`, `track` обязателен:
+
+```html
+@if (user) {
+  <h2>{{ user.name }}</h2>
+} @else {
+  <app-spinner />
+}
+
+@for (item of items; track item.id; let i = $index) {
+  <li>{{ i }}. {{ item.name }}</li>
+} @empty {
+  <li>Пусто</li>
+}
+
+@switch (status) {
+  @case ('active') { <span>Активен</span> }
+  @default { <span>Неактивен</span> }
+}
+```
+
+Современный стиль компонента: `inject(UserService)` вместо конструктора, signal-inputs `userId = input.required<number>()` и `deleted = output<number>()` (Angular 17.1+).
 
 ## 🔹 Роутер и Guards
 

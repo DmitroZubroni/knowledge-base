@@ -61,7 +61,7 @@ fetch('/api/users')
 // Комбинаторы
 Promise.all([p1, p2, p3])         // ждёт все, падает если один упал
 Promise.allSettled([p1, p2, p3])  // ждёт все, возвращает статус каждого
-Promise.race([p1, p2, p3])        // возвращает первый resolved/rejected
+Promise.race([p1, p2, p3])        // первый завершившийся — fulfilled или rejected
 Promise.any([p1, p2, p3])         // первый fulfilled, игнорирует rejected
 ```
 
@@ -113,8 +113,9 @@ const response = await fetch('/api/users', {
 const created = await response.json()
 
 // С авторизацией
-const response = await fetch('/api/profile', {
+const profileRes = await fetch('/api/profile', {
   headers: {
+    // токен в localStorage доступен любому XSS-скрипту; надёжнее — HttpOnly-cookie (BFF)
     'Authorization': `Bearer ${localStorage.getItem('token')}`
   }
 })
@@ -130,11 +131,11 @@ controller.abort()  // отменить
 ## 🔹 Обработка ошибок
 
 ```javascript
-// fetch НЕ бросает ошибку при 4xx/5xx!
-const response = await fetch('/api/users/999')
-response.ok          // false при 404
-response.status      // 404
-await response.json()// { error: 'Not found' }
+// fetch НЕ бросает ошибку при 4xx/5xx! (reject — только при сетевой ошибке или abort)
+const res = await fetch('/api/users/999')
+res.ok               // false при 404
+res.status           // 404
+await res.json()     // { error: 'Not found' }
 
 // Обёртка для правильной обработки
 async function apiFetch(url, options = {}) {

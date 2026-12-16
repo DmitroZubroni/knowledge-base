@@ -55,6 +55,7 @@ return (
 <p>{user.name}</p>
 <p>{isActive ? 'Активен' : 'Неактивен'}</p>
 <p>{count > 0 && <span>{count}</span>}</p>
+// ⚠️ {count && <span/>} при count = 0 отрендерит «0» — условие делай boolean
 
 // 4. Списки — нужен key
 {users.map(user => (
@@ -113,7 +114,7 @@ const Card = ({ title, children }: CardProps) => (
 
 // Передача всех пропсов (spread)
 const Input = ({ className, ...rest }: React.InputHTMLAttributes<HTMLInputElement>) => (
-  <input className={`input ${className}`} {...rest} />
+  <input className={`input ${className ?? ''}`} {...rest} />
 )
 ```
 

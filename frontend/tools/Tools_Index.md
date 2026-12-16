@@ -14,6 +14,7 @@
 | [[npm_yarn]] | Менеджеры пакетов | package.json, scripts, версии, lock-файлы |
 | [[Vite_Webpack]] | Сборщики | bundling, HMR, code splitting, конфигурация |
 | [[ESLint_Prettier]] | Линтинг и форматирование | правила, авто-исправление, pre-commit |
+| [[Tailwind]] · [[Bootstrap]] | CSS-фреймворки | utility-first vs компоненты (подробно — в [[CSS_Index]]) |
 
 ---
 

@@ -61,7 +61,8 @@ p::after    { content: ''; }  /* вставить после */
 При конфликте правил побеждает более специфичное:
 
 ```
-!important  → всегда побеждает (избегать)
+!important  → вне специфичности, перебивает обычные правила (избегать)
+style=""    → инлайн-стиль сильнее любого селектора
 #id         → (1, 0, 0)
 .class      → (0, 1, 0)
 тег         → (0, 0, 1)
@@ -127,9 +128,9 @@ p::after    { content: ''; }  /* вставить после */
 ```css
 position: static;    /* по умолчанию — в потоке */
 position: relative;  /* смещение от нормальной позиции */
-position: absolute;  /* позиция относительно ближайшего relative */
+position: absolute;  /* относительно ближайшего позиционированного предка (не static) */
 position: fixed;     /* фиксированный относительно viewport */
-position: sticky;    /* static до threshold, потом fixed */
+position: sticky;    /* relative до порога (top: 0), затем «прилипает» в пределах родителя */
 
 .modal {
   position: fixed;

@@ -83,7 +83,7 @@ timerRef.current = setInterval(tick, 1000)
 
 // Хранение предыдущего значения
 function usePrevious<T>(value: T): T | undefined {
-  const ref = useRef<T>()
+  const ref = useRef<T | undefined>(undefined)  // в React 19 аргумент useRef обязателен
   useEffect(() => { ref.current = value })
   return ref.current
 }
@@ -110,6 +110,7 @@ const filteredUsers = useMemo(
 // useCallback — передаёшь функцию в React.memo компонент или deps массив
 // useMemo    — дорогое вычисление (>5ms), зависит от пропсов/стейта
 // Не оборачивай всё — измерь сначала!
+// React Compiler (React 19+) расставляет мемоизацию автоматически
 ```
 
 ---
@@ -126,6 +127,7 @@ function useFetch<T>(url: string) {
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
+    setError(null)
 
     fetch(url, { signal: controller.signal })
       .then(r => { if (!r.ok) throw new Error(r.statusText); return r.json() })

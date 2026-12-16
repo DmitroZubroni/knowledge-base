@@ -77,7 +77,7 @@ Flexbox — одномерная модель: выравнивание по **�
   align-items: center;
 }
 
-/* Прижать последний элемент к правому краю */
+/* Логотип слева, остальные элементы прижаты вправо */
 .header { display: flex; align-items: center; }
 .header .logo { margin-right: auto; } /* занимает всё свободное место */
 

@@ -20,15 +20,17 @@
 
 ## 🔹 Vite — современный сборщик
 
-```javascript
+```typescript
 // vite.config.ts
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { '@': '/src' }  // @/components = src/components
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }  // @/components = src/components
+    // + "paths": { "@/*": ["./src/*"] } в tsconfig, чтобы алиас понимал TypeScript
   },
   server: {
     port: 3000,
@@ -46,7 +48,7 @@ export default defineConfig({
 **Почему Vite быстрее Webpack:**
 - Dev сервер: отдаёт ES Modules напрямую, без сборки в бандл
 - HMR (Hot Module Replacement): обновляет только изменённый модуль
-- Build: использует Rollup (быстрее webpack)
+- Build: production-сборка через Rollup (в новых версиях — Rolldown на Rust), зависимости пред-бандлит esbuild
 
 ```bash
 npm create vite@latest my-app -- --template react-ts
@@ -88,6 +90,7 @@ VITE_API_URL=https://api.myapp.com
 
 ```typescript
 // В коде — только VITE_ префикс доступен клиенту
+// ⚠️ VITE_-переменные вшиваются в бандл и видны всем — секреты сюда не класть
 const apiUrl = import.meta.env.VITE_API_URL
 const isProd  = import.meta.env.PROD   // boolean
 const isDev   = import.meta.env.DEV    // boolean

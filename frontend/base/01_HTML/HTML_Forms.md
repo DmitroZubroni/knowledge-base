@@ -80,14 +80,14 @@
 ## 🔹 Атрибуты валидации
 
 ```html
-<input
-  required                     <!-- обязательное поле -->
-  minlength="3" maxlength="50" <!-- длина строки -->
-  min="18" max="120"           <!-- диапазон числа -->
-  pattern="[A-Za-z]{3,}"      <!-- regex -->
-  type="email"                 <!-- тип = встроенная валидация -->
->
+<!-- Комментарии внутри тега недопустимы, поэтому каждый атрибут — на своём примере -->
+<input name="login" required minlength="3" maxlength="50">  <!-- обязательное, длина строки -->
+<input name="age" type="number" min="18" max="120">         <!-- диапазон числа -->
+<input name="code" pattern="[A-Za-z]{3,}">                  <!-- regex на всё значение -->
+<input name="email" type="email">                           <!-- тип = встроенная валидация -->
 ```
+
+`novalidate` на `<form>` отключает встроенную проверку браузера — используют, когда валидацию делает JS. Клиентская валидация — только удобство: сервер обязан проверять данные сам.
 
 **Кастомная валидация через JS:**
 ```javascript
@@ -107,8 +107,8 @@ input.reportValidity()
 <input type="password" aria-describedby="pwd-hint">
 <span id="pwd-hint">Минимум 8 символов</span>
 
-<!-- aria-required для скринридеров -->
-<input required aria-required="true">
+<!-- aria-required не нужен, если есть required: нативный атрибут уже озвучивается -->
+<input required>
 
 <!-- aria-invalid при ошибке -->
 <input aria-invalid="true">

@@ -23,7 +23,7 @@ const router = createRouter({
       children: [
         { path: '', component: () => import('@/pages/HomePage.vue') },
         { path: 'users', component: () => import('@/pages/UsersPage.vue') },
-        { path: 'users/:id', component: () => import('@/pages/UserDetail.vue') },
+        { path: 'users/:id', name: 'user-detail', component: () => import('@/pages/UserDetail.vue') },
         {
           path: 'admin',
           component: () => import('@/pages/AdminPage.vue'),
@@ -52,13 +52,15 @@ export default router
 
 ```vue
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
 const router = useRouter()
 const route  = useRoute()
 
-// Параметры
-const userId = route.params.id as string
+// Параметры (route реактивен; переход /users/1 → /users/2 переиспользует компонент —
+// читай route.params внутри computed/watch, а не один раз в setup)
+const userId = computed(() => route.params.id as string)
 const page   = route.query.page as string ?? '1'
 
 // Навигация

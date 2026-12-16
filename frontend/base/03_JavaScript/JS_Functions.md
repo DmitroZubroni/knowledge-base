@@ -13,11 +13,11 @@
 // Function Declaration — hoisting, доступна до объявления
 function add(a, b) { return a + b }
 
-// Function Expression — нет hoisting
-const add = function(a, b) { return a + b }
+// Function Expression — нет hoisting (до объявления — TDZ)
+const addExpr = function(a, b) { return a + b }
 
-// Arrow Function — нет своего this, нет arguments
-const add = (a, b) => a + b
+// Arrow Function — нет своего this, arguments, нельзя вызвать через new
+const addArrow = (a, b) => a + b
 const double = x => x * 2        // один параметр — скобки не нужны
 const getObj = () => ({ key: 1 }) // возврат объекта — обернуть в ()
 
@@ -92,7 +92,7 @@ const obj = {
 }
 obj.greet()          // 'Привет от Object'
 const fn = obj.greet
-fn()                 // this = undefined (strict) или window
+fn()                 // this потерян: undefined в strict/модулях → TypeError; window в sloppy mode
 
 // Arrow function: this = лексический (из внешней функции)
 class Timer {

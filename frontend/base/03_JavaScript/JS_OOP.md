@@ -86,7 +86,7 @@ JS не поддерживает множественное наследован
 
 ```javascript
 const Serializable = (Base) => class extends Base {
-  serialize() { return JSON.stringify(this) }
+  serialize() { return JSON.stringify(this) }  // приватные #поля в JSON не попадут
   static deserialize(json) { return Object.assign(new this(), JSON.parse(json)) }
 }
 
@@ -112,10 +112,12 @@ class User extends Serializable(Validatable(Animal)) {
 // Иммутабельный объект
 const config = Object.freeze({ host: 'localhost', port: 3000 })
 config.port = 4000  // silently ignored (strict mode: TypeError)
+// freeze поверхностный: вложенные объекты остаются изменяемыми
 
 // Object.assign vs spread
-const merged = Object.assign({}, defaults, overrides)  // мутирует первый!
-const merged = { ...defaults, ...overrides }            // новый объект
+const merged1 = Object.assign({}, defaults, overrides) // мутирует первый аргумент (здесь — новый {})
+const merged2 = { ...defaults, ...overrides }           // то же самое, короче
+// Оба копируют поверхностно; глубокая копия — structuredClone(obj)
 
 // Динамические ключи
 const key = 'name'
@@ -123,7 +125,7 @@ const obj = { [key]: 'Дмитрий', [`${key}_upper`]: 'ДМИТРИЙ' }
 
 // Проверки
 'key' in obj                    // включая прототип
-obj.hasOwnProperty('key')       // только собственные
+Object.hasOwn(obj, 'key')       // только собственные (ES2022)
 Object.keys(obj)                // массив собственных ключей
 Object.entries(obj)             // [[key, value], ...]
 Object.fromEntries(entries)     // обратно в объект

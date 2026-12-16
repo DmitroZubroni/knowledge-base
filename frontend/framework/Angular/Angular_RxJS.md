@@ -10,8 +10,10 @@
 ## 🔹 Observable — основа RxJS
 
 ```typescript
-import { Observable, of, from, interval, Subject, BehaviorSubject } from 'rxjs'
-import { map, filter, switchMap, debounceTime, takeUntil, catchError } from 'rxjs/operators'
+// RxJS 7.2+: и создатели, и операторы импортируются из 'rxjs'
+import { Observable, of, from, interval, Subject, BehaviorSubject, ReplaySubject,
+         map, filter, switchMap, mergeMap, debounceTime, distinctUntilChanged,
+         takeUntil, catchError } from 'rxjs'
 
 // Создание
 const obs1$ = of(1, 2, 3)                          // из значений
@@ -34,26 +36,28 @@ subscription.unsubscribe()  // обязательно отписаться!
 
 ```typescript
 // Трансформация
-obs$.pipe(
-  map(user => user.name),           // преобразование
-  filter(name => name.length > 3),  // фильтрация
-
-  // switchMap — для HTTP запросов (отменяет предыдущий)
-  switchMap(id => this.http.get(`/api/users/${id}`)),
-
-  // mergeMap — параллельные запросы
-  mergeMap(id => this.http.get(`/api/users/${id}`)),
-
-  debounceTime(300),    // ждать 300мс после последнего события (поиск)
-  distinctUntilChanged(), // только если значение изменилось
-
-  catchError(err => {
-    console.error(err)
-    return of(null)     // восстановление после ошибки
-  }),
-
-  takeUntil(this.destroy$)  // автоотписка при уничтожении компонента
+users$.pipe(
+  map(users => users.filter(u => u.active)),  // преобразование
+  filter(users => users.length > 0),          // фильтрация
 )
+
+// Типичный поиск: поток строк из инпута → HTTP-запросы
+this.search.valueChanges.pipe(
+  debounceTime(300),          // ждать 300мс после последнего ввода
+  distinctUntilChanged(),     // только если строка изменилась
+  switchMap(q => this.http.get<User[]>(`/api/users?q=${encodeURIComponent(q)}`).pipe(
+    catchError(err => {
+      console.error(err)
+      return of([])           // ошибка гасится внутри — внешний поток не умирает
+    })
+  )),
+  takeUntil(this.destroy$)    // автоотписка; в Angular 16+ проще takeUntilDestroyed()
+)
+
+// switchMap  — отменяет предыдущий запрос (поиск, автокомплит)
+// mergeMap   — все запросы параллельно, порядок ответов не гарантирован
+// concatMap  — по очереди, с сохранением порядка
+// exhaustMap — игнорирует новые, пока идёт текущий (защита от двойного сабмита)
 ```
 
 ---
@@ -76,7 +80,7 @@ const replay$ = new ReplaySubject<number>(3)
 
 ---
 
-## 🔹 Angular Signals (Angular 16+)
+## 🔹 Angular Signals (Angular 16+, стабильны с 17)
 
 Современная альтернатива RxJS для простых случаев:
 
@@ -91,7 +95,7 @@ const users = signal<User[]>([])
 const doubleCount = computed(() => count() * 2)
 const activeUsers = computed(() => users().filter(u => u.active))
 
-// effect — сайд-эффекты при изменении
+// effect — сайд-эффекты при изменении (создаётся в injection context: конструктор/поле компонента)
 effect(() => {
   console.log(`Count: ${count()}`)  // автоматически отслеживает зависимости
 })
@@ -99,12 +103,17 @@ effect(() => {
 // Изменение
 count.set(5)                        // установить
 count.update(v => v + 1)            // обновить на основе предыдущего
-users.mutate(list => list.push(newUser))  // мутировать (осторожно)
+users.update(list => [...list, newUser])  // новый массив (метод mutate удалён в Angular 17)
 
 // В шаблоне — signals вызываются как функции
 @Component({
+  selector: 'app-counter',
   template: `<p>{{ count() }}</p><p>{{ doubleCount() }}</p>`
 })
+export class CounterComponent {
+  count = signal(0)
+  doubleCount = computed(() => this.count() * 2)
+}
 ```
 
 ---

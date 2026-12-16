@@ -16,7 +16,7 @@
 
   /* transition: свойство длительность easing задержка */
   transition: background 0.3s ease, transform 0.2s ease;
-  /* или все свойства: */
+  /* или все свойства (проще, но анимирует и то, что не нужно): */
   transition: all 0.3s ease;
 }
 
@@ -119,6 +119,11 @@
 
 /* Анимируй через transform/opacity — они composite-only */
 /* Избегай анимации: width, height, top, left, margin — они reflow */
+
+/* Уважай настройку ОС «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
 ```
 
 ---

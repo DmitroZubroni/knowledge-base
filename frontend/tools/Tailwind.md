@@ -58,12 +58,8 @@ Tailwind — **не компонентный** фреймворк. Вместо 
 ```html
 <!-- sm: 640px, md: 768px, lg: 1024px, xl: 1280px, 2xl: 1536px -->
 
-<div class="
-  grid
-  grid-cols-1        <!-- мобайл: 1 колонка -->
-  md:grid-cols-2     <!-- tablet: 2 колонки -->
-  lg:grid-cols-3     <!-- desktop: 3 колонки -->
-">
+<!-- mobile-first: без префикса — 1 колонка, от md — 2, от lg — 3 -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
 
 <p class="text-base md:text-lg lg:text-xl">
   Текст меняет размер по брейкпоинтам
@@ -107,7 +103,25 @@ Tailwind — **не компонентный** фреймворк. Вместо 
 
 ---
 
-## 🔹 Конфигурация (tailwind.config.js)
+## 🔹 Конфигурация в Tailwind v4 (CSS-first)
+
+С v4 (2025) отдельный конфиг не нужен: исходники сканируются автоматически, тема задаётся в CSS.
+
+```css
+/* app.css */
+@import "tailwindcss";
+
+@theme {
+  --color-brand-500: #c0392b;   /* → bg-brand-500, text-brand-500 */
+  --color-brand-600: #a93226;
+  --font-sans: "Inter", sans-serif;
+}
+
+/* dark: по классу .dark вместо prefers-color-scheme */
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+## 🔹 Конфигурация в Tailwind v3 (tailwind.config.js)
 
 ```javascript
 module.exports = {

@@ -307,13 +307,17 @@ opt.ifPresentOrElse(s -> save(s), () -> log("empty")); // Java 9+
 
 ```java
 // ❌ isPresent() + get() — смысл Optional теряется
-if (opt.isPresent()) return opt.get();
-else return "default";
+String nameOrDefaultBad(Optional<String> opt) {
+    if (opt.isPresent()) return opt.get();
+    else return "default";
+}
 // ✅
-return opt.orElse("default");
+String nameOrDefault(Optional<String> opt) {
+    return opt.orElse("default");
+}
 
 // ❌ Optional как поле класса — не сериализуется
-class User { private Optional<String> phone; }
+class UserBad { private Optional<String> phone; }
 // ✅ поле null, Optional только в возвращаемом значении
 class User {
     private String phone;

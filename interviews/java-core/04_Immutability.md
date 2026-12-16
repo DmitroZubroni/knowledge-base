@@ -52,9 +52,14 @@ private final List<String> roles;  // mutable!
 ### 4. В конструкторе делать копии mutable объектов
 
 ```java
-public User(String name, List<String> roles) {
-    this.name = name;
-    this.roles = new ArrayList<>(roles);  // копия!
+public final class User {
+    private final String name;
+    private final List<String> roles;
+
+    public User(String name, List<String> roles) {
+        this.name = name;
+        this.roles = new ArrayList<>(roles);  // копия! (или List.copyOf(roles) — сразу неизменяемая)
+    }
 }
 ```
 

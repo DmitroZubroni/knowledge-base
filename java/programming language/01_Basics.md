@@ -48,8 +48,8 @@ System.out.println(a.add(b));             // 0.3
 System.out.println(new BigDecimal(0.1));  // ❌ 0.1000000000000000055511151231257827...
 
 // Сравнение — compareTo, а не equals (equals учитывает scale)
-new BigDecimal("2.0").equals(new BigDecimal("2.00"));        // false
-new BigDecimal("2.0").compareTo(new BigDecimal("2.00")) == 0; // true
+boolean eq  = new BigDecimal("2.0").equals(new BigDecimal("2.00"));         // false
+boolean cmp = new BigDecimal("2.0").compareTo(new BigDecimal("2.00")) == 0;  // true
 
 // Деление — всегда с округлением, иначе ArithmeticException на 1/3
 BigDecimal third = BigDecimal.ONE.divide(new BigDecimal("3"), 2, RoundingMode.HALF_UP); // 0.33

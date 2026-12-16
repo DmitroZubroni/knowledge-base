@@ -137,7 +137,7 @@ server:
 | **Anycast** | один IP объявлен из многих точек, BGP ведёт к ближайшей | CDN, 1.1.1.1 |
 | **Серверная** | отдельный балансировщик перед инстансами | Nginx, HAProxy, ALB |
 | **Клиентская** | клиент сам знает список инстансов и выбирает | Spring Cloud LoadBalancer, gRPC |
-| **Kubernetes** | Service (L4, kube-proxy) + Ingress / Gateway (L7) | см. Kubernetes |
+| **Kubernetes** | Service (L4, kube-proxy) + Ingress / Gateway (L7) | [[3 Kubernetes Networking и Ingress]] |
 
 ---
 

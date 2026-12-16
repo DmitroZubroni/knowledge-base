@@ -3,7 +3,7 @@
 > **Теги:** #kubernetes #hub #layer-main #devops
 
 > [!abstract] Навигация
-> [[main]]
+> [[main]] | [[main Tools]]
 
 ---
 

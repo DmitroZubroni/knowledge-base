@@ -3,7 +3,7 @@
 > **Теги:** #docker #compose #конспект  
 
 > [!abstract] Связи
-> [[main]] | [[main Tools]]
+> [[main]] | [[main Tools]] | [[main Docker]]
 
 ---
 

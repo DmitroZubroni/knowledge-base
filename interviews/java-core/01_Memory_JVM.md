@@ -133,9 +133,9 @@ String s4 = new String("123").intern();  // копирует в String Pool
 | Алгоритм | Структура Heap | Особенности | Default для |
 |----------|----------------|-------------|-------------|
 | **Serial GC** | Young/Old Generation | Одиночный поток, стоп-мир | Small apps |
-| **Parallel GC** | Young/Old Generation | Многопоточный, стоп-мир | Java 8 default |
-| **G1 GC** | Равные регионы | Garbage First — собирает регионы с максимумом мусора | Java 17 default |
-| **ZGC** | Регионы | Для больших куч (до 16 ТБ), low latency (мс) | Java 21 default |
+| **Parallel GC** | Young/Old Generation | Многопоточный, стоп-мир | default в Java 8 и раньше |
+| **G1 GC** | Равные регионы | Garbage First — собирает регионы с максимумом мусора | **default с Java 9** (и в 17, 21) |
+| **ZGC** | Регионы | Для больших куч (до 16 ТБ), паузы < 1 мс | не default, включается `-XX:+UseZGC` |
 
 ### Young vs Old Generation
 

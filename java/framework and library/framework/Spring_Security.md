@@ -430,11 +430,11 @@ class UserControllerSecurityTest {
 @EnableWebSecurity + SecurityFilterChain
 UserDetailsService + BCryptPasswordEncoder
 SessionCreationPolicy.STATELESS  → JWT API
-oauth2ResourceServer().jwt()     → OAuth2 RS
+oauth2ResourceServer(o -> o.jwt(withDefaults())) → OAuth2 RS
 hasRole / hasAuthority / @PreAuthorize
 OncePerRequestFilter             → JWT filter
 @WithMockUser                    → тесты
-csrf().disable()                 → только REST + token
+csrf(csrf -> csrf.disable())     → только REST + token
 AuthenticationEntryPoint         → кастомный 401 JSON
 AccessDeniedHandler              → кастомный 403 JSON
 ```

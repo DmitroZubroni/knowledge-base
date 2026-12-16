@@ -65,7 +65,7 @@ public class Application {
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-dependencies</artifactId>
-            <version>3.2.0</version>
+            <version>3.4.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>

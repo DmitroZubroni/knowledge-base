@@ -95,7 +95,7 @@ docker pull python:3.11-slim           # Python 3.11 slim
 | `mongo` | `latest`, `6` | MongoDB |
 | `node` | `20`, `20-alpine`, `lts` | Node.js |
 | `python` | `3.11`, `3.11-slim`, `3.11-alpine` | Python |
-| `openjdk` | `17`, `17-slim`, `21-alpine` | Java JDK |
+| `eclipse-temurin` | `21-jre`, `21-jdk`, `21-jre-alpine` | Java (образ `openjdk` deprecated) |
 | `golang` | `1.21`, `1.21-alpine` | Go |
 | `ubuntu` | `22.04`, `20.04` | Ubuntu |
 | `alpine` | `3.18`, `latest` | Alpine Linux |

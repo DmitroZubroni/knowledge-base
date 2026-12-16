@@ -121,7 +121,7 @@ Dockerfile → (docker build) → Image → (docker run) → Container
 ┌──────────────────────┐  ← COPY app.jar /app/   (слой 4)
 ├──────────────────────┤  ← RUN apt install curl  (слой 3)
 ├──────────────────────┤  ← WORKDIR /app          (слой 2)
-├──────────────────────┤  ← FROM openjdk:17       (слой 1 — базовый)
+├──────────────────────┤  ← FROM eclipse-temurin:21-jre (слой 1 — базовый)
 └──────────────────────┘
 ```
 

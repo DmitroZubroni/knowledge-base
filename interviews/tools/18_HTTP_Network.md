@@ -212,7 +212,7 @@ userMono.subscribe(user -> {
 
 ## 🔹 RestTemplate vs WebClient
 
-### RestTemplate (Spring Boot < 3.0)
+### RestTemplate (синхронный, maintenance mode)
 
 ```java
 RestTemplate restTemplate = new RestTemplate();
@@ -237,9 +237,18 @@ restTemplate.delete("http://api.example.com/users/1");
 **Характеристики:**
 - Synchronous (blocking)
 - Простой API
-- Deprecated в Spring Boot 3.0
+- **Не deprecated**, но в maintenance mode — новых фич не будет
+- Для нового синхронного кода — `RestClient` (Spring 6.1 / Boot 3.2+):
 
-### WebClient (Spring Boot 3.0+)
+```java
+RestClient restClient = RestClient.create("http://api.example.com");
+User user = restClient.get()
+    .uri("/users/{id}", 1)
+    .retrieve()
+    .body(User.class);
+```
+
+### WebClient (Spring WebFlux, Spring 5+)
 
 ```java
 WebClient webClient = WebClient.create();
@@ -277,18 +286,18 @@ webClient.delete()
 
 **Характеристики:**
 - Asynchronous (non-blocking)
-- Reactive (Project Reactor)
-- Рекомендуется в Spring Boot 3.0+
+- Reactive (Project Reactor), нужен `spring-boot-starter-webflux`
+- Выбор для reactive-приложений; в обычном Spring MVC проще `RestClient`
 
 ### Сравнение
 
-| Характеристика | RestTemplate | WebClient |
-|----------------|--------------|------------|
-| Тип | Synchronous | Asynchronous |
-| Blocking | Да | Нет |
-| Reactor | Нет | Да (Mono/Flux) |
-| Spring Boot 3.0+ | Deprecated | Рекомендуется |
-| Сложность | Простой | Сложнее |
+| Характеристика | RestTemplate | RestClient | WebClient |
+|----------------|--------------|------------|-----------|
+| Тип | Synchronous | Synchronous | Asynchronous |
+| Blocking | Да | Да | Нет |
+| Reactor | Нет | Нет | Да (Mono/Flux) |
+| API | Шаблонные методы | Fluent | Fluent |
+| Статус (Boot 3.4) | Maintenance | **Рекомендуется для sync** | Рекомендуется для reactive |
 
 ---
 

@@ -15,7 +15,7 @@
 
 ```dockerfile
 # Dockerfile — инструкция для создания image
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:21-jre   # образ openjdk на Docker Hub deprecated и не обновляется
 COPY target/app.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
@@ -57,7 +57,7 @@ docker run -p 8080:8080 my-app:1.0
 Каждая инструкция в Dockerfile создаёт новый слой.
 
 ```dockerfile
-FROM openjdk:17-jdk-slim       # Layer 1
+FROM eclipse-temurin:21-jre    # Layer 1
 WORKDIR /app                   # Layer 2
 COPY pom.xml .                 # Layer 3
 RUN mvn dependency:go-offline # Layer 4
@@ -230,15 +230,15 @@ RUN apt-get update && \
 
 ```dockerfile
 # Build stage
-FROM maven:3.8-openjdk-17 AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
 RUN mvn dependency:go-offline
 COPY src ./src
 RUN mvn package -DskipTests
 
-# Runtime stage
-FROM openjdk:17-jdk-slim
+# Runtime stage — JRE, без компилятора и Maven
+FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/app.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]
@@ -254,19 +254,22 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 # ПЛОХО
 USER root
 
-# ХОРОШО
-RUN adduser -u 1000 appuser
+# ХОРОШО (Debian/Ubuntu-образ; в Alpine: adduser -D -u 1000 appuser)
+RUN useradd --system --uid 1000 appuser
 USER appuser
 ```
 
 ### 5. Использовать конкретные теги
 
 ```dockerfile
-# ПЛОХО — может измениться
-FROM openjdk:17
+# ПЛОХО — может измениться в любой момент
+FROM eclipse-temurin:latest
 
-# ХОРОШО — конкретная версия
-FROM openjdk:17-jdk-slim
+# ЛУЧШЕ — зафиксирована мажорная версия
+FROM eclipse-temurin:21-jre
+
+# ХОРОШО — точная версия (или ещё и digest: @sha256:...)
+FROM eclipse-temurin:21.0.5_11-jre
 ```
 
 ---

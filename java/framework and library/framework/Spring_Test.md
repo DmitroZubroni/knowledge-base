@@ -150,9 +150,9 @@ class FullStackMvcTest {
 
 ---
 
-## 🔹 @MockBean / @SpyBean
+## 🔹 @MockitoBean / @MockitoSpyBean (бывшие @MockBean / @SpyBean)
 
-| | Mockito `@Mock` | Spring `@MockBean` |
+| | Mockito `@Mock` | Spring `@MockitoBean` |
 |---|----------------|-------------------|
 | Контекст | Нет | Заменяет bean в Spring context |
 | Где | Unit-тесты | `@WebMvcTest`, `@SpringBootTest` |
@@ -165,7 +165,7 @@ PaymentGateway paymentGateway;  // внедрится вместо реальн�
 NotificationService notificationService;  // частичный mock реального bean
 ```
 
-> [!warning] `@MockBean` медленнее
+> [!warning] `@MockitoBean` медленнее
 > Пересоздаёт bean definition — на больших suite замедляет старт контекста.
 
 ---
@@ -298,7 +298,7 @@ class AdminControllerTest {
 1. Больше unit (Mockito), меньше тяжёлых `@SpringBootTest`.
 2. Slice tests — точечная загрузка контекста.
 3. MockMvc — тест REST без поднятия браузера.
-4. `@MockBean` — замена bean в Spring context.
+4. `@MockitoBean` (до Boot 3.4 — `@MockBean`) — замена bean в Spring context.
 5. Testcontainers — реалистичная БД.
 6. `@Transactional` на тесте — rollback, но не замена интеграционных сценариев с commit.
 7. `@WithMockUser` / `jwt()` — Security в MockMvc.
@@ -307,7 +307,7 @@ class AdminControllerTest {
 Шпаргалка Test:
 ─────────────────────────────────────────
 @ExtendWith(MockitoExtension.class)  → unit
-@WebMvcTest + MockMvc + @MockBean    → controller
+@WebMvcTest + MockMvc + @MockitoBean → controller
 @DataJpaTest                         → repository
 @SpringBootTest(webEnvironment=...)  → integration
 @Testcontainers + PostgreSQLContainer

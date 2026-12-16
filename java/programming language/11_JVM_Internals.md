@@ -203,9 +203,9 @@ Full GC   — очищает всё (медленно, Stop-the-World)
 | GC | Описание | Когда использовать |
 |----|---------|-------------------|
 | Serial GC | Один поток, паузы | Маленькие приложения |
-| Parallel GC | Несколько потоков | Throughput (default до Java 8) |
+| Parallel GC | Несколько потоков | Throughput (default в Java 8 и раньше) |
 | G1 GC | Предсказуемые паузы | Большой Heap (default Java 9+) |
-| ZGC | Паузы < 10ms | Большой Heap, low-latency |
+| ZGC | Паузы < 1ms (generational, Java 21+) | Большой Heap, low-latency |
 | Shenandoah | Паузы < 10ms | Аналог ZGC |
 
 ```java

@@ -31,7 +31,7 @@
 ```dockerfile
 FROM ubuntu:22.04
 FROM node:20-alpine
-FROM openjdk:17-slim
+FROM eclipse-temurin:21-jre   # Java (образ openjdk deprecated)
 FROM scratch          # пустой образ (для компилируемых языков)
 ```
 
@@ -313,7 +313,7 @@ CMD ["node", "server.js"]
 ### Java (Spring Boot)
 
 ```dockerfile
-FROM openjdk:17-slim
+FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY build/libs/app.jar app.jar
 EXPOSE 8080

@@ -279,8 +279,8 @@ mvn install:install-file \
 
     <!-- provided (Tomcat предоставляет) -->
     <dependency>
-        <groupId>javax.servlet</groupId>
-        <artifactId>javax.servlet-api</artifactId>
+        <groupId>jakarta.servlet</groupId>        <!-- Boot 3 / Spring 6: jakarta.*, не javax.* -->
+        <artifactId>jakarta.servlet-api</artifactId>
         <scope>provided</scope>
     </dependency>
 

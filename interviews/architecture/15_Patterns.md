@@ -45,7 +45,7 @@ public static Singleton getInstance() {
 }
 ```
 
-**В Spring:** `@Component` — singleton по умолчанию. Spring управляет жизненным циклом. В тестах подменяется через `@MockBean`.
+**В Spring:** `@Component` — singleton по умолчанию. Spring управляет жизненным циклом. В тестах подменяется через `@MockitoBean` (до Boot 3.4 — `@MockBean`).
 
 **Проблемы ручного Singleton:** сложно тестировать (нельзя подменить), глобальное состояние = скрытые зависимости.
 

@@ -67,8 +67,8 @@ get("apple")     →  hash("apple") → 92029210 % 16 = 10  →  return table[10
 
 ```java
 // Стандартные типы — hashCode() уже реализован
-"hello".hashCode()  // -1220993920
-42 .hashCode()      // 42
+"hello".hashCode()             // 99162322
+Integer.valueOf(42).hashCode() // 42 (у примитива int методов нет)
 
 // Свой класс — нужно переопределить hashCode() И equals()
 class User {
@@ -220,7 +220,8 @@ map.put(key, value)
 ```java
 // Хочешь хранить ~100 элементов без лишних rehash:
 // нужная capacity = 100 / 0.75 ≈ 134 → следующая степень двойки = 256
-Map<K, V> map = new HashMap<>(256);
+Map<K, V> map = new HashMap<>(134);      // HashMap сам округлит до 256
+Map<K, V> map2 = HashMap.newHashMap(100); // Java 19+: передаёшь ожидаемое число элементов
 ```
 
 ### Оптимизация коллизий: список → дерево (Java 8+)
@@ -303,7 +304,11 @@ map.remove("apple", 5);                     // удалить только ес�
 map.putIfAbsent("apple", 3);               // добавить только если ключа нет
 map.merge("apple", 1, Integer::sum);        // apple = старое + 1 (или 1 если нет ключа)
 map.compute("apple", (k, v) -> v == null ? 1 : v + 1); // то же, но гибче
-map.computeIfAbsent("apple", k -> new ArrayList<>()); // создать значение если нет ключа
+map.computeIfAbsent("pear", k -> 0);                   // вычислить и положить, если ключа нет
+
+// computeIfAbsent — идиома "мультимапы"
+Map<String, List<String>> groups = new HashMap<>();
+groups.computeIfAbsent("fruits", k -> new ArrayList<>()).add("apple");
 
 // Итерация
 for (Map.Entry<String, Integer> e : map.entrySet()) {

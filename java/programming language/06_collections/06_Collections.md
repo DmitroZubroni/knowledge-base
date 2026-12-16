@@ -135,8 +135,11 @@ set.remove("banana");
 Set<Integer> a = new HashSet<>(Set.of(1, 2, 3, 4));
 Set<Integer> b = new HashSet<>(Set.of(3, 4, 5, 6));
 
+// retainAll/addAll/removeAll МЕНЯЮТ множество → работаем с копиями a
+
 // Пересечение
-a.retainAll(b);  // a = {3, 4}
+Set<Integer> inter = new HashSet<>(a);
+inter.retainAll(b);  // {3, 4}
 
 // Объединение
 Set<Integer> union = new HashSet<>(a);
@@ -320,9 +323,11 @@ Collections.frequency(list, 1);   // 2 — сколько раз встреча�
 Collections.swap(list, 0, 1);     // поменять местами элементы 0 и 1
 Collections.fill(list, 0);        // заполнить все нулями
 
-// Неизменяемые обёртки
-List<String> immutable = Collections.unmodifiableList(names);
-// immutable.add("x");  // ❌ UnsupportedOperationException
+// Неизменяемые обёртки (view: изменения names будут видны через обёртку!)
+List<String> names = new ArrayList<>(List.of("a", "b"));
+List<String> readOnly = Collections.unmodifiableList(names);
+// readOnly.add("x");  // ❌ UnsupportedOperationException
+List<String> snapshot = List.copyOf(names); // настоящая неизменяемая копия (Java 10+)
 
 // Синхронизированные обёртки (для многопоточности)
 List<String> synced = Collections.synchronizedList(new ArrayList<>());

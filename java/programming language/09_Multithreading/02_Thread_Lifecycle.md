@@ -147,7 +147,11 @@ public void printWithDelay() {
 ```java
 Thread worker = new Thread(() -> {
     System.out.println("Working...");
-    try { Thread.sleep(2000); } catch (InterruptedException e) {}
+    try {
+        Thread.sleep(2000);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt(); // не глотаем прерывание
+    }
     System.out.println("Done!");
 });
 
@@ -156,11 +160,11 @@ System.out.println("Waiting for worker...");
 worker.join(); // main поток блокируется здесь до завершения worker
 System.out.println("Worker finished, continuing main");
 
-// Вывод гарантированно:
+// Вывод (первые две строки могут поменяться местами — потоки идут параллельно):
 // Waiting for worker...
 // Working...
 // Done!
-// Worker finished, continuing main
+// Worker finished, continuing main   ← гарантированно последней: join() ждёт worker
 ```
 
 Без `join()` главный поток мог бы завершиться раньше, чем worker допишет вывод.

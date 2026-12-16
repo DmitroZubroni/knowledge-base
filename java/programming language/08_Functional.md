@@ -300,7 +300,7 @@ String wrapped = names.stream().collect(Collectors.joining(", ", "[", "]")); // 
 // groupingBy — группировка
 Map<Integer, List<String>> byLength = names.stream()
     .collect(Collectors.groupingBy(String::length));
-// {5=[Alice, Charlie? нет], 3=[Bob], ...}
+// {3=[Bob], 4=[Anna, Dave], 5=[Alice], 7=[Charlie]}
 
 // partitioningBy — разделить на true/false
 Map<Boolean, List<String>> partition = names.stream()
@@ -354,7 +354,7 @@ empty.isPresent();      // false
 present.isEmpty();      // false (Java 11+)
 
 // Получение значения
-String val = present.get();             // "Hello" (NPE если empty!)
+String val = present.get();             // "Hello" (NoSuchElementException если empty!)
 String safe = maybe.orElse("default");  // "default" если empty
 String computed = maybe.orElseGet(() -> computeDefault()); // ленивое вычисление
 String orThrow = maybe.orElseThrow(() -> new RuntimeException("Нет значения"));
@@ -432,7 +432,7 @@ List<String> result2 = names.stream()
     .sorted()
     .collect(Collectors.toList());
 
-// Оба дают: [ALICE, BARRY, CHARLIE, DAVE]
+// Оба дают: [ALICE, ANNA, BARRY, CHARLIE, DAVE]
 ```
 
 | | Imperative | Functional |

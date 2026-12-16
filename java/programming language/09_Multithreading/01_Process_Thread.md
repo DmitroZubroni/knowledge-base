@@ -192,7 +192,11 @@ executor.shutdown();
 Thread daemon = new Thread(() -> {
     while (true) {
         System.out.println("Daemon working...");
-        Thread.sleep(100);
+        try {
+            Thread.sleep(100); // Runnable не может бросать checked InterruptedException
+        } catch (InterruptedException e) {
+            return;            // прервали — выходим
+        }
     }
 });
 

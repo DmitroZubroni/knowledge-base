@@ -128,7 +128,9 @@ a || b   // true   (ИЛИ — хотя бы один true)
 !a       // false  (НЕ)
 
 // Short-circuit: правая часть не вычисляется если результат уже известен
-// null != null && null.length() > 0  — безопасно, NullPointerException не будет
+String s = null;
+boolean ok = s != null && s.length() > 0; // false, NPE не будет: length() не вызывается
+// s != null & s.length() > 0              // ❌ & вычисляет обе части → NPE
 ```
 
 ### Тернарный оператор
@@ -237,7 +239,7 @@ int age = sc.nextInt();            // читает int
 System.out.print("Введите рост: ");
 double height = sc.nextDouble();   // читает double
 
-sc.close();  // закрыть ресурс
+sc.close();  // ⚠️ закроет и System.in — повторно читать консоль уже не получится
 ```
 
 > [!warning] Подводные камни
@@ -514,7 +516,8 @@ double d = 9.99;
 int i = (int) d;   // i = 9 (дробная часть отброшена!)
 
 long l = 1000000000000L;
-int i2 = (int) l;  // потеря данных — результат непредсказуем
+int i2 = (int) l;  // -727379968 — берутся младшие 32 бита (без ошибки и предупреждения!)
+int safe = Math.toIntExact(l); // ArithmeticException при переполнении — безопасная альтернатива
 ```
 
 ```

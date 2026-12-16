@@ -185,7 +185,8 @@ class Example {
 ```java
 class BankAccount {
     private double balance;
-    private List<String> transactionLog = new ArrayList<>();
+    // лог пишут несколько потоков вне лока → нужна потокобезопасная коллекция
+    private final Queue<String> transactionLog = new ConcurrentLinkedQueue<>();
 
     // ❌ Слишком грубо — блокируем даже логирование, которое не требует синхронизации
     public synchronized void withdraw(double amount) {
@@ -199,7 +200,7 @@ class BankAccount {
         synchronized (this) {
             balance -= amount;
         }
-        transactionLog.add("Withdraw: " + amount); // вне лока — параллельно
+        transactionLog.add("Withdraw: " + amount); // вне лока — коллекция потокобезопасна сама
         sendNotification(); // вне лока — не держит других в очереди
     }
 }

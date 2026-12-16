@@ -200,7 +200,7 @@ printAll(List.of(1.5, 2.5));        // OK
 
 ### Ковариантный wildcard `<? extends T>` — "Producer"
 ```java
-// Принимает List<Animal> или List<Dog> или List<Cat> (Animal и подклассы)
+// Принимает List<Shape>, List<Circle>, List<Rectangle> (Shape и подклассы)
 public static double totalArea(List<? extends Shape> shapes) {
     double total = 0;
     for (Shape shape : shapes) {  // можно читать как Shape

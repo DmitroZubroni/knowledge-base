@@ -16,7 +16,8 @@ map.put("banana", 2);
 map.put("apple", 1);
 map.put("orange", 3);
 
-System.out.println(map); // {apple=1, orange=3, banana=2} — порядок случайный
+System.out.println(map); // {banana=2, orange=3, apple=1} — порядок задают хэши, не вставка
+                         // (может измениться при resize или в другой версии JDK)
 ```
 
 Если порядок важен — нужен LinkedHashMap.

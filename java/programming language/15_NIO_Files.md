@@ -12,8 +12,7 @@
 ```java
 Path p = Path.of("logs", "app.log");
 Files.createDirectories(p.getParent());
-Files.writeString(p, "started
-", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+Files.writeString(p, "started\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND); // UTF-8 по умолчанию
 ```
 
 ---

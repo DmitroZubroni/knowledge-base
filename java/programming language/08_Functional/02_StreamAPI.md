@@ -109,8 +109,8 @@ Stream<Double>  randoms   = Stream.generate(Math::random).limit(5);
 Stream<Integer> underHundred = Stream.iterate(1, n -> n < 100, n -> n * 2);
 // 1, 2, 4, 8, 16, 32, 64 — останавливается когда n >= 100
 
-// Из строки — по символам (Java 9+)
-"hello".chars().forEach(c -> System.out.print((char)c));
+// Из строки — по символам (IntStream кодов символов, Java 8+)
+"hello".chars().forEach(c -> System.out.print((char) c));
 
 // Из файла — по строкам
 try (Stream<String> lines = Files.lines(Path.of("file.txt"))) {
@@ -159,8 +159,8 @@ List<List<String>> nested = List.of(
     List.of("e")
 );
 
-// ❌ map — получаем Stream<List<String>>, не то что нужно
-Stream<List<String>> wrong = nested.stream().map(Collection::stream); // Stream<Stream>
+// ❌ map — получаем Stream<Stream<String>>, не то что нужно
+Stream<Stream<String>> wrong = nested.stream().map(Collection::stream);
 
 // ✅ flatMap — "разворачивает" каждый внутренний стрим
 List<String> flat = nested.stream()
@@ -207,7 +207,7 @@ names.stream().sorted(Comparator.reverseOrder()).collect(Collectors.toList());
 names.stream()
     .sorted(Comparator.comparingInt(String::length))
     .collect(Collectors.toList());
-// [Bob, Alice, Dave, Charlie]
+// [Bob, Dave, Alice, Charlie] — sorted стабилен: при равной длине порядок исходный
 
 // По длине, при одинаковой — по алфавиту
 names.stream()
@@ -260,11 +260,11 @@ List<String> result = names.stream()
 ### collect — сборка результата
 
 ```java
-Stream<String> stream = names.stream().filter(s -> s.length() > 3);
-
-List<String> list = stream.collect(Collectors.toList());     // в List
-Set<String>  set  = stream.collect(Collectors.toSet());      // в Set (дубликаты удалятся)
-LinkedList<String> ll = stream.collect(Collectors.toCollection(LinkedList::new)); // в конкретную реализацию
+// Стрим одноразовый: каждый collect — на новом стриме, иначе IllegalStateException
+List<String> list = names.stream().collect(Collectors.toList());     // в List (изменяемый)
+List<String> ro   = names.stream().toList();                         // Java 16+, неизменяемый
+Set<String>  set  = names.stream().collect(Collectors.toSet());      // в Set (дубликаты удалятся)
+LinkedList<String> ll = names.stream().collect(Collectors.toCollection(LinkedList::new)); // в конкретную реализацию
 ```
 
 ### forEach, count, min, max
@@ -451,12 +451,14 @@ IntStream.of(1, 2, 3, 4, 5)
 IntStream.range(0, 10)        // [0, 10)
 IntStream.rangeClosed(1, 10)  // [1, 10]
 
-// Специальные операции (нет в обычном Stream)
-IntStream ints = IntStream.rangeClosed(1, 10);
-int sum     = ints.sum();             // 55
-double avg  = ints.average().getAsDouble(); // 5.5
-int max     = ints.max().getAsInt();  // 10
-IntSummaryStatistics stats = ints.summaryStatistics();
+// Специальные операции (нет в обычном Stream) — каждая терминальная, стрим нужен новый
+int sum     = IntStream.rangeClosed(1, 10).sum();                   // 55
+double avg  = IntStream.rangeClosed(1, 10).average().getAsDouble(); // 5.5
+int max     = IntStream.rangeClosed(1, 10).max().getAsInt();        // 10
+
+// Всё сразу за один проход:
+IntSummaryStatistics stats = IntStream.rangeClosed(1, 10).summaryStatistics();
+// stats.getSum() = 55, getAverage() = 5.5, getMax() = 10
 
 // Преобразование Stream<T> → IntStream
 List<String> words = List.of("hello", "world");

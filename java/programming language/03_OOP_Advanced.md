@@ -202,7 +202,7 @@ public class Circle extends Shape {
 public class Rectangle extends Shape {
     double width, height;
 
-    public  (String color, double width, double height) {
+    public Rectangle(String color, double width, double height) {
         super(color);
         this.width = width;
         this.height = height;
@@ -369,7 +369,7 @@ nested.show();
 
 ```java
 // Без анонимного класса — нужно создавать отдельный класс
-public class DogSound implements Flyable {
+public class FlyingDog implements Flyable {
     @Override
     public void fly() { System.out.println("Dog flies somehow"); }
 }

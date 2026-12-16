@@ -122,10 +122,8 @@ List<Order> orders = ordersFuture.get(); // снова ждём
 
 ```java
 // Запустить задачу асинхронно (использует ForkJoinPool.commonPool() по умолчанию)
-CompletableFuture<Integer> cf = CompletableFuture.supplyAsync(() -> {
-    Thread.sleep(1000);
-    return 42;
-});
+// Supplier не может бросать checked-исключения → Thread.sleep(...) пришлось бы оборачивать в try/catch
+CompletableFuture<Integer> cf = CompletableFuture.supplyAsync(() -> 42);
 
 // С явным executor (рекомендуется в продакшене)
 CompletableFuture<Integer> cf = CompletableFuture.supplyAsync(
@@ -219,7 +217,7 @@ cf.handle((result, ex) -> {
 // whenComplete — выполнить в любом случае (как finally)
 cf.whenComplete((result, ex) -> {
     if (ex != null) log.error("Error", ex);
-    else log.info("Success: " + result);
+    else log.info("Success: {}", result);
     cleanup(); // всегда
 });
 ```

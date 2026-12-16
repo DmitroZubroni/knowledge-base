@@ -145,9 +145,8 @@ public class Config {
     static {
         // выполняется при загрузке класса
         System.out.println("Config class loaded!");
-        DB_URL = System.getenv("DB_URL") != null
-            ? System.getenv("DB_URL")
-            : "jdbc:postgresql://localhost:5432/mydb";
+        DB_URL = Objects.requireNonNullElse(          // Java 9+
+            System.getenv("DB_URL"), "jdbc:postgresql://localhost:5432/mydb");
         MAX_CONNECTIONS = 10;
     }
 }

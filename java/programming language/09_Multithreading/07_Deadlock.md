@@ -91,17 +91,24 @@ Thread thread2 = new Thread(() -> {
 
 ```java
 // Упорядочиваем по System.identityHashCode()
-void transferMoney(Account from, Account to, double amount) {
-    Object firstLock  = System.identityHashCode(from) < System.identityHashCode(to) ? from : to;
-    Object secondLock = System.identityHashCode(from) < System.identityHashCode(to) ? to : from;
+private static final Object TIE_LOCK = new Object();
 
-    synchronized (firstLock) {
-        synchronized (secondLock) {
-            from.debit(amount);
-            to.credit(amount);
+void transferMoney(Account from, Account to, double amount) {
+    int fromHash = System.identityHashCode(from);
+    int toHash   = System.identityHashCode(to);
+
+    if (fromHash < toHash) {
+        synchronized (from) { synchronized (to) { doTransfer(from, to, amount); } }
+    } else if (fromHash > toHash) {
+        synchronized (to) { synchronized (from) { doTransfer(from, to, amount); } }
+    } else {
+        // хэши совпали (редко, но возможно) — порядок не определён → общий tie-breaker лок
+        synchronized (TIE_LOCK) {
+            synchronized (from) { synchronized (to) { doTransfer(from, to, amount); } }
         }
     }
 }
+// Лучше, если у Account есть уникальный id — сортировать по нему
 ```
 
 ---
@@ -119,29 +126,29 @@ ReentrantLock lockB = new ReentrantLock();
 
 void doWork() throws InterruptedException {
     while (true) {
-        boolean gotA = lockA.tryLock(100, TimeUnit.MILLISECONDS);
-        if (!gotA) continue; // не получили lockA — повторяем
-
-        try {
-            boolean gotB = lockB.tryLock(100, TimeUnit.MILLISECONDS);
-            if (!gotB) continue; // не получили lockB — отпускаем lockA и повторяем
-
+        if (lockA.tryLock(100, TimeUnit.MILLISECONDS)) {
             try {
-                // держим оба лока — работаем
-                System.out.println("Working with both locks");
-                return; // успешно завершили
+                if (lockB.tryLock(100, TimeUnit.MILLISECONDS)) {
+                    try {
+                        // держим оба лока — работаем
+                        System.out.println("Working with both locks");
+                        return; // успешно завершили (оба finally отпустят локи)
+                    } finally {
+                        lockB.unlock();
+                    }
+                }
+                // lockB не взяли — finally ниже отпустит lockA, и мы повторим
             } finally {
-                lockB.unlock();
+                lockA.unlock(); // отпускаем lockA в ЛЮБОМ случае
             }
-        } finally {
-            if (!gotB) lockA.unlock(); // важно: отпустить lockA если не взяли lockB
-            // На самом деле логику tryLock лучше оформить аккуратнее — см. ниже
         }
+        // случайная пауза — чтобы потоки не повторяли попытки синхронно (livelock)
+        Thread.sleep(ThreadLocalRandom.current().nextInt(10, 50));
     }
 }
 ```
 
-Более чистый паттерн с tryLock:
+Тот же паттерн на примере перевода денег (локи хранятся в самих счетах):
 
 ```java
 void transfer(Account from, Account to, double amount) throws InterruptedException {

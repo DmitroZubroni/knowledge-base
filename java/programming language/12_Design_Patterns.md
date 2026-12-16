@@ -123,7 +123,9 @@ public class LegacyPaymentAdapter implements PaymentGateway {
 ```java
 // Servlet Filter оборачивает request/response
 public class LoggingFilter implements Filter {
-    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) {
+    @Override
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
+            throws IOException, ServletException {
         log.info("Before");
         chain.doFilter(req, res);
         log.info("After");
@@ -153,7 +155,7 @@ public class OrderService {
 @Service
 public class CheckoutFacade {
     // скрывает OrderService + PaymentService + InventoryService
-    public Receipt checkout(Cart cart) { ... }
+    public Receipt checkout(Cart cart) { /* ... */ }
 }
 ```
 

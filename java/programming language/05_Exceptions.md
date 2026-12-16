@@ -63,13 +63,14 @@ try {
 ### Несколько catch блоков
 ```java
 public static int parseInt(String s) {
+    if (s == null) {                       // Integer.parseInt(null) бросает NumberFormatException,
+        System.out.println("null строка");  // а не NPE — поэтому проверяем явно
+        return 0;
+    }
     try {
-        return Integer.parseInt(s);
+        return Integer.parseInt(s.trim());
     } catch (NumberFormatException e) {
         System.out.println("Не число: " + s);
-        return 0;
-    } catch (NullPointerException e) {
-        System.out.println("null строка");
         return 0;
     }
 }
@@ -79,8 +80,8 @@ public static int parseInt(String s) {
 ```java
 try {
     // ...
-} catch (NumberFormatException | NullPointerException e) {
-    System.out.println("Ошибка формата или null: " + e.getMessage());
+} catch (NumberFormatException | IllegalStateException e) { // типы не должны быть родственниками
+    System.out.println("Ошибка: " + e.getMessage());
 }
 ```
 
@@ -125,18 +126,18 @@ public static void setAge(int age) {
 ```java
 // Метод объявляет, что МОЖЕТ бросить IOException
 public static String readFile(String path) throws IOException {
-    // FileReader может бросить IOException — checked исключение
-    FileReader reader = new FileReader(path);  // обязательно обрабатывать!
-    // ...
-    return "";
+    // Files.readString может бросить IOException — checked исключение
+    return Files.readString(Path.of(path));  // вызывающий обязан обработать или пробросить
 }
 
 // Вызывающий код ОБЯЗАН обработать
 public static void main(String[] args) {
     try {
         String content = readFile("data.txt");
+    } catch (NoSuchFileException e) {           // подкласс IOException — ловим первым
+        System.out.println("Файл не найден: " + e.getFile());
     } catch (IOException e) {
-        System.out.println("Файл не найден: " + e.getMessage());
+        System.out.println("Ошибка чтения: " + e.getMessage());
     }
 }
 ```
@@ -295,12 +296,12 @@ try {
     int[] arr = new int[5];
     arr[10] = 1;  // ArrayIndexOutOfBoundsException
 } catch (Exception e) {
-    e.getMessage()       // строка с описанием ошибки
-    e.getClass()         // java.lang.ArrayIndexOutOfBoundsException
-    e.getClass().getSimpleName()  // "ArrayIndexOutOfBoundsException"
-    e.getCause()         // исходное исключение (если есть)
-    e.printStackTrace()  // вывести полный стек вызовов в stderr
-    e.getStackTrace()    // массив StackTraceElement[]
+    e.getMessage();                 // строка с описанием ошибки
+    e.getClass();                   // class java.lang.ArrayIndexOutOfBoundsException
+    e.getClass().getSimpleName();   // "ArrayIndexOutOfBoundsException"
+    e.getCause();                   // исходное исключение (если есть)
+    e.printStackTrace();            // вывести полный стек вызовов в stderr
+    e.getStackTrace();              // массив StackTraceElement[]
 }
 ```
 

@@ -60,7 +60,7 @@ fruits.add("banana");
 fruits.add("orange");
 fruits.add("apple");   // дубликат — игнорируется молча
 
-System.out.println(fruits); // [apple, orange, banana] — порядок непредсказуем!
+System.out.println(fruits); // [banana, orange, apple] — порядок по хэшам, не по вставке!
 System.out.println(fruits.size()); // 3
 
 // Проверка наличия — O(1) ← главное преимущество перед List

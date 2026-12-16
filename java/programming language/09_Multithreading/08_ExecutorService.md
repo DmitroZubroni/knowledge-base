@@ -157,13 +157,15 @@ ThreadPoolExecutor executor = new ThreadPoolExecutor(
     60L, TimeUnit.SECONDS,      // keepAliveTime: сколько живёт лишний поток
     new ArrayBlockingQueue<>(100), // очередь задач (ОГРАНИЧЕННАЯ — 100 задач)
     new ThreadFactory() {       // как создавать потоки (можно задать имена)
-        int count = 0;
+        private final AtomicInteger count = new AtomicInteger(); // newThread вызывается конкурентно
+        @Override
         public Thread newThread(Runnable r) {
-            Thread t = new Thread(r, "worker-" + count++);
+            Thread t = new Thread(r, "worker-" + count.getAndIncrement());
             t.setDaemon(false);
             return t;
         }
     },
+    // Java 21+: Thread.ofPlatform().name("worker-", 0).factory()
     new ThreadPoolExecutor.CallerRunsPolicy() // политика при переполнении
 );
 ```

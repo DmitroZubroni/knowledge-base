@@ -117,13 +117,14 @@ ReentrantLock fairLock = new ReentrantLock(true); // fair = true
 С `synchronized` используют `Object.wait()` и `notify()`. С `ReentrantLock` — `Condition`:
 
 ```java
-ReentrantLock lock = new ReentrantLock();
-Condition notFull  = lock.newCondition(); // можно создать несколько условий
-Condition notEmpty = lock.newCondition();
-
 class BoundedBuffer<T> {
+    private final ReentrantLock lock = new ReentrantLock();
+    private final Condition notFull  = lock.newCondition(); // можно создать несколько условий
+    private final Condition notEmpty = lock.newCondition();
     private final Queue<T> buffer = new ArrayDeque<>();
     private final int capacity;
+
+    BoundedBuffer(int capacity) { this.capacity = capacity; }
 
     public void put(T item) throws InterruptedException {
         lock.lock();

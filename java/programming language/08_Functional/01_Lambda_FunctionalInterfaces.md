@@ -317,10 +317,11 @@ public static <T, R> Function<T, R> wrap(ThrowingFunction<T, R> fn) {
     };
 }
 
-List<String> numbers = List.of("1", "2", "abc", "4");
-numbers.stream()
-    .map(wrap(Integer::parseInt)) // теперь работает в stream
-    .collect(Collectors.toList());
+List<String> links = List.of("https://a.com", "https://b.com");
+List<URI> uris = links.stream()
+    // .map(URI::new)   // ❌ не компилируется: URISyntaxException — checked
+    .map(wrap(URI::new)) // ✅ checked завёрнут в RuntimeException
+    .toList();
 ```
 
 ---

@@ -72,7 +72,7 @@ empty.isEmpty();    // true  (Java 11+)
 Optional<String> opt = Optional.of("Hello");
 Optional<String> empty = Optional.empty();
 
-// ❌ get() без проверки — NPE если empty
+// ❌ get() без проверки — NoSuchElementException если empty
 String val = opt.get(); // "Hello"
 String bad = empty.get(); // NoSuchElementException!
 
@@ -204,14 +204,11 @@ List<String> names = opts.stream()
     .collect(Collectors.toList());
 // [Alice, Bob, Charlie]
 
-// Классический паттерн: список возможных значений, взять первое непустое
-Optional<String> first = Stream.of(
-    tryFirstSource(),
-    trySecondSource(),
-    tryThirdSource()
-).filter(Optional::isPresent)
- .map(Optional::get)
- .findFirst();
+// Классический паттерн: взять первое непустое из нескольких источников
+// or() ленивый — следующий источник вызывается, только если предыдущий пуст
+Optional<String> first = tryFirstSource()
+    .or(this::trySecondSource)
+    .or(this::tryThirdSource);
 ```
 
 ---

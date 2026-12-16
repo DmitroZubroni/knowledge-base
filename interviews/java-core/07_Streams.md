@@ -273,15 +273,15 @@ small.parallelStream().map(n -> n * 2).collect(toList()); // медленнее!
 
 // ❌ Общее изменяемое состояние — race condition!
 List<Integer> result = new ArrayList<>();
-numbers.parallelStream().forEach(result::add); // ArrayList не потокобезопасен → NPE/потеря данных
+numbers.parallelStream().forEach(result::add); // ArrayList не потокобезопасен → потеря данных / ArrayIndexOutOfBoundsException
 
 // ✅ collect() потокобезопасен в parallel
-List<Integer> result = numbers.parallelStream()
+List<Integer> filtered = numbers.parallelStream()
     .filter(n -> n > 5)
     .collect(Collectors.toList()); // OK
 
 // ❌ I/O bound операции — потоки ждут I/O, параллелизм не помогает
-urls.parallelStream().map(url -> httpClient.get(url)); // не ускорит
+urls.parallelStream().map(url -> httpClient.get(url)).toList(); // блокирует общий ForkJoinPool — для I/O нужен свой executor / virtual threads
 
 // ❌ Порядок не гарантирован в parallel
 numbers.parallelStream().forEach(System.out::println); // случайный порядок
@@ -293,9 +293,13 @@ numbers.parallelStream().forEachOrdered(System.out::println); // гаранти�
 ```java
 // Свой пул для изоляции
 ForkJoinPool customPool = new ForkJoinPool(4);
-customPool.submit(() ->
-    numbers.parallelStream().map(n -> heavyComputation(n)).collect(toList())
-).get();
+try {
+    List<Integer> res = customPool.submit(() ->
+        numbers.parallelStream().map(n -> heavyComputation(n)).toList()
+    ).get();
+} finally {
+    customPool.shutdown(); // свой пул нужно закрывать
+}
 ```
 
 ---

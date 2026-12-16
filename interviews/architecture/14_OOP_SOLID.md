@@ -166,9 +166,10 @@ class ReportGenerator {
 // ПЛОХО — нужно модифицировать при добавлении новой фигуры
 class AreaCalculator {
     double calculate(Object shape) {
-        if (shape instanceof Circle) { }
-        else if (shape instanceof Rectangle) { }
+        if (shape instanceof Circle c) return Math.PI * c.radius * c.radius;
+        if (shape instanceof Rectangle r) return r.width * r.height;
         // добавляем новый if для каждой новой фигуры
+        throw new IllegalArgumentException("Unknown shape");
     }
 }
 
@@ -219,8 +220,8 @@ interface Worker {
 }
 
 class Robot implements Worker {
-    void work() { }
-    void eat() {
+    public void work() { }   // методы интерфейса — public, иначе ошибка компиляции
+    public void eat() {
         throw new UnsupportedOperationException("Robots don't eat");
     }
 }
@@ -340,8 +341,9 @@ LSP — это контракт подкласса: подкласс долже�
 ```java
 // Контракт Rectangle: width и height независимы
 class Rectangle {
-    void setWidth(double w) { }
-    void setHeight(double h) { }
+    protected double width, height;
+    void setWidth(double w)  { width = w; }
+    void setHeight(double h) { height = h; }
     double area() { return width * height; }
 }
 
@@ -352,6 +354,12 @@ class Square extends Rectangle {
         height = w;  // нарушает контракт Rectangle!
     }
 }
+
+// Клиент, написанный под Rectangle, ломается на Square:
+Rectangle r = new Square();
+r.setWidth(5);
+r.setHeight(4);
+r.area(); // ожидали 20, получили 16
 ```
 
 ---

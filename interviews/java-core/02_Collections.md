@@ -109,11 +109,13 @@ Map (не Collection!)
 
 **LRU Cache** через `removeEldestEntry`:
 ```java
-new LinkedHashMap<>(capacity, 0.75f, true) {
-    protected boolean removeEldestEntry(Map.Entry e) {
+Map<K, V> lru = new LinkedHashMap<>(capacity, 0.75f, true) { // true = accessOrder
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
         return size() > capacity; // старейший удаляется автоматически
     }
 };
+// ⚠️ не потокобезопасно: даже get() меняет порядок → нужна внешняя синхронизация
 ```
 
 Сложность: те же O(1) что у HashMap. Память чуть больше (+2 ссылки на ноду).

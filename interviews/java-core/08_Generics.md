@@ -73,8 +73,8 @@ public class Utils {
 }
 
 // Использование
-String first = Utils.<String>getFirst(names);  // явное указание типа
-String first = Utils.getFirst(names);          // вывод типа (type inference)
+String first  = Utils.<String>getFirst(names); // явное указание типа
+String first2 = Utils.getFirst(names);         // вывод типа (type inference)
 ```
 
 ### Несколько параметров типа
@@ -103,14 +103,15 @@ Pair<String, Integer> pair = new Pair<>("age", 30);
 Ограничение сверху — тип должен быть наследником указанного класса.
 
 ```java
-public static <T extends Number> T max(T a, T b) {
-    return a.compareTo(b) > 0 ? a : b;
+public static <T extends Number> double sum(T a, T b) {
+    return a.doubleValue() + b.doubleValue(); // доступны методы Number
 }
 
 // Использование
-max(1, 2);           // OK
-max(1.5, 2.5);       // OK
-// max("a", "b");     // ошибка компиляции
+sum(1, 2);           // OK → 3.0
+sum(1.5, 2.5);       // OK → 4.0
+// sum("a", "b");     // ошибка компиляции: String не Number
+// ⚠️ a.compareTo(b) здесь НЕ скомпилируется — у Number нет compareTo → см. Multiple Bounds
 ```
 
 ### Multiple Bounds
@@ -298,8 +299,8 @@ if (list instanceof List<?>) { }      // OK
 
 ```java
 // Generic метод — когда тип T используется в нескольких местах
-public static <T> T max(List<T> list) {
-    return Collections.max(list);
+public static <T extends Comparable<? super T>> T max(List<T> list) {
+    return Collections.max(list); // без bound не скомпилируется: max нужен Comparable
 }
 ```
 

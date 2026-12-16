@@ -343,20 +343,30 @@ CREATE TABLE clicks (
 ```
 
 ```java
-// Реализация через Redis
+// Реализация через Redis: храним остаток токенов и время последнего пополнения
+private static final RedisScript<Long> TOKEN_BUCKET = RedisScript.of("""
+    local capacity = tonumber(ARGV[1])
+    local rate     = tonumber(ARGV[2])          -- токенов в секунду
+    local now      = tonumber(ARGV[3])          -- текущее время, мс
+    local data     = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+    local tokens   = tonumber(data[1]) or capacity
+    local ts       = tonumber(data[2]) or now
+    tokens = math.min(capacity, tokens + (now - ts) / 1000 * rate)  -- пополнение
+    local allowed = 0
+    if tokens >= 1 then
+        tokens = tokens - 1
+        allowed = 1
+    end
+    redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)
+    redis.call('PEXPIRE', KEYS[1], math.ceil(capacity / rate * 1000))
+    return allowed
+    """, Long.class);
+
 public boolean allowRequest(String userId) {
-    String key = "rate_limit:" + userId;
-    String script = """
-        local tokens = tonumber(redis.call('GET', KEYS[1])) or tonumber(ARGV[1])
-        if tokens < 1 then
-            return 0
-        end
-        redis.call('SET', KEYS[1], tokens - 1)
-        redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))
-        return 1
-        """;
-    // ARGV[1] = max_tokens, ARGV[2] = window_seconds
-    Long result = redis.execute(script, List.of(key), "100", "60");
+    Long result = redis.execute(TOKEN_BUCKET, List.of("rate_limit:" + userId),
+        "100",                                       // ёмкость ведра (допустимый burst)
+        "10",                                        // скорость пополнения, токенов/сек
+        String.valueOf(System.currentTimeMillis())); // часы инстансов должны быть синхронизированы
     return Long.valueOf(1L).equals(result);
 }
 ```
@@ -384,17 +394,18 @@ public boolean allowRequest(String userId) {
         redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[1])
         local count = redis.call('ZCARD', KEYS[1])
         if tonumber(count) < tonumber(ARGV[3]) then
-            redis.call('ZADD', KEYS[1], ARGV[2], ARGV[2])
+            redis.call('ZADD', KEYS[1], ARGV[2], ARGV[4]) -- уникальный member, иначе запросы в одну мс склеятся
             redis.call('EXPIRE', KEYS[1], 61)
             return 1
         end
         return 0
         """;
 
-    Long allowed = redis.execute(script, List.of(key),
+    Long allowed = redis.execute(RedisScript.of(script, Long.class), List.of(key),
         String.valueOf(windowStart),
         String.valueOf(now),
-        String.valueOf(limit));
+        String.valueOf(limit),
+        UUID.randomUUID().toString());
     return Long.valueOf(1L).equals(allowed);
 }
 ```

@@ -42,9 +42,9 @@ Throwable
 **Checked Exception** — исключение, которое обязательно нужно обработать или объявить в throws.
 
 ```java
-// Checked — нужно обработать
-public void readFile() throws IOException {
-    FileReader reader = new FileReader("file.txt");
+// Checked — нужно обработать или пробросить через throws
+public String readFile() throws IOException {
+    return Files.readString(Path.of("file.txt"));
 }
 ```
 
@@ -60,7 +60,7 @@ public void readFile() throws IOException {
 
 ```java
 // Unchecked — можно не обрабатывать
-public void divide(int a, int b) {
+public int divide(int a, int b) {
     return a / b;  // ArithmeticException если b = 0
 }
 ```
@@ -179,7 +179,7 @@ try {
 
 ```java
 if (age < 0) {
-    throw new IllegalArgumentException("Age must be positive");
+    throw new IllegalArgumentException("Age must be non-negative: " + age);
 }
 ```
 
@@ -188,8 +188,8 @@ if (age < 0) {
 **throws** — объявление исключений в сигнатуре метода.
 
 ```java
-public void readFile(String path) throws IOException {
-    FileReader reader = new FileReader(path);
+public String readFile(String path) throws IOException {
+    return Files.readString(Path.of(path));
 }
 ```
 

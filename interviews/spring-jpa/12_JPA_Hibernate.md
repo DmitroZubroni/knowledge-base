@@ -86,7 +86,8 @@ Optional<Author> findByIdWithBooks(@Param("id") Long id);
 // LEFT JOIN FETCH — включает авторов без книг
 @Query("SELECT DISTINCT a FROM Author a LEFT JOIN FETCH a.books")
 List<Author> findAllWithBooksOrEmpty();
-// DISTINCT нужен: без него автор с 3 книгами = 3 записи в результате
+// DISTINCT нужен в Hibernate 5: без него автор с 3 книгами = 3 записи в результате.
+// Hibernate 6 убирает дубли сущностей сам — DISTINCT уже не обязателен.
 ```
 
 > [!warning] JOIN FETCH и пагинация несовместимы
@@ -269,16 +270,26 @@ public class Account {
 ```
 
 ```java
+// ❌ catch внутри @Transactional-метода не сработает:
+//    UPDATE ... WHERE version = ? выполняется при flush/commit — уже ПОСЛЕ выхода из метода
 @Transactional
-public void transfer(Long id, BigDecimal amount) {
-    try {
-        Account account = accountRepository.findById(id).orElseThrow();
-        account.setBalance(account.getBalance().subtract(amount));
-        accountRepository.save(account); // может бросить OptimisticLockException
-    } catch (OptimisticLockException e) {
-        // повторить попытку или сообщить пользователю
+public void withdraw(Long id, BigDecimal amount) {
+    Account account = accountRepository.findById(id).orElseThrow();
+    account.setBalance(account.getBalance().subtract(amount)); // dirty checking, save() не нужен
+}
+
+// ✅ Retry снаружи транзакции: каждая попытка — новая транзакция со свежими данными
+public void withdrawWithRetry(Long id, BigDecimal amount) {
+    for (int attempt = 1; ; attempt++) {
+        try {
+            accountService.withdraw(id, amount);        // вызов через прокси другого бина
+            return;
+        } catch (ObjectOptimisticLockingFailureException e) { // Spring-обёртка над OptimisticLockException
+            if (attempt == 3) throw e;                  // или сообщить пользователю о конфликте
+        }
     }
 }
+// Альтернатива: @Retryable(retryFor = ObjectOptimisticLockingFailureException.class) из spring-retry
 ```
 
 **Когда:** редкие конфликты, высокая производительность чтения.

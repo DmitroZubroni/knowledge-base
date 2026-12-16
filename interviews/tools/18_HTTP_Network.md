@@ -173,7 +173,7 @@ message User {
 ### Synchronous (Blocking)
 
 ```java
-// RestTemplate (synchronous)
+// RestTemplate (synchronous) — в maintenance mode; в Spring 6.1+ для нового кода есть RestClient
 RestTemplate restTemplate = new RestTemplate();
 User user = restTemplate.getForObject("http://api.example.com/users/1", User.class);
 // блокирует поток до получения ответа

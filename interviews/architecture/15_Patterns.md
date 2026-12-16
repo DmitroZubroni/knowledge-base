@@ -149,6 +149,10 @@ public class ReportGenerator { ... }
 // Паттерн: тот же интерфейс, делегирование + добавленная логика
 public class LoggingUserService implements UserService {
     private final UserService delegate;
+
+    public LoggingUserService(UserService delegate) { this.delegate = delegate; }
+
+    @Override
     public User findById(Long id) {
         log.info("Finding user {}", id);
         User user = delegate.findById(id); // делегируем
@@ -213,8 +217,9 @@ public class LegacyPaymentAdapter implements PaymentGateway {
 
     @Override
     public PaymentResult charge(String customerId, BigDecimal amount) {
-        boolean ok = legacy.processPayment(Long.parseLong(customerId),
-                                           amount.doubleValue() * 100);
+        // деньги — только BigDecimal/long в копейках, никакого double (0.1 + 0.2 != 0.3)
+        long cents = amount.movePointRight(2).longValueExact();
+        boolean ok = legacy.processPayment(Long.parseLong(customerId), cents);
         return ok ? PaymentResult.success() : PaymentResult.failure(legacy.getLastError());
     }
 }
@@ -237,7 +242,9 @@ public class CheckoutFacade {
     private final PaymentService paymentService;
     private final InventoryService inventoryService;
     private final NotificationService notificationService;
+    private final OrderRepo orderRepo;
 
+    @Transactional
     public OrderConfirmation checkout(CheckoutRequest request) {
         User user = userRepo.findById(request.getUserId());
         Product product = productRepo.findById(request.getProductId());
@@ -260,7 +267,11 @@ public class CheckoutFacade {
 ```java
 // Один интерфейс для файла и папки
 interface FileSystemItem { long getSize(); }
-class File implements FileSystemItem { public long getSize() { return size; } }
+class FileItem implements FileSystemItem {
+    private final long size;
+    FileItem(long size) { this.size = size; }
+    public long getSize() { return size; }
+}
 class Directory implements FileSystemItem {
     private List<FileSystemItem> children = new ArrayList<>();
     public long getSize() {
@@ -302,7 +313,9 @@ public class PaymentService {
     }
 
     public PaymentResult process(String type, BigDecimal amount) {
-        return strategies.get(type).pay(amount); // никакого if-else!
+        PaymentStrategy strategy = strategies.get(type); // никакого if-else!
+        if (strategy == null) throw new IllegalArgumentException("Unknown payment type: " + type);
+        return strategy.pay(amount);
     }
 }
 // Добавить новый тип = создать новый @Component. Существующий код не меняется. OCP ✅
@@ -340,7 +353,8 @@ public class OrderService {
 // Подписчики — независимые @Component
 @Component
 public class EmailListener {
-    @EventListener
+    // AFTER_COMMIT: письмо уйдёт только если заказ реально сохранён
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderCreated(OrderCreatedEvent event) {
         emailService.sendConfirmation(event.order());
     }
@@ -369,6 +383,12 @@ public class InsertTextCommand implements Command {
     private final TextEditor editor;
     private final int position;
     private final String text;
+
+    public InsertTextCommand(TextEditor editor, int position, String text) {
+        this.editor = editor;
+        this.position = position;
+        this.text = text;
+    }
 
     public void execute() { editor.insertText(position, text); }
     public void undo()    { editor.deleteText(position, text.length()); }
@@ -490,7 +510,9 @@ public class OrderService {
 }
 // ✅ Rich Domain Model — логика внутри объекта
 @Entity
-public class Order {
+public class Order extends AbstractAggregateRoot<Order> { // registerEvent() — из Spring Data
+    private OrderStatus status;
+
     public void pay() {
         if (status != CREATED) throw new IllegalStateException();
         this.status = PAID;

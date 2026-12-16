@@ -271,24 +271,24 @@ public class OrderSaga {
     private InventoryService inventoryService;
     
     public void execute(Order order) {
+        // Компенсируем ТОЛЬКО выполненные шаги, в обратном порядке
+        Deque<Runnable> compensations = new ArrayDeque<>();
         try {
-            // Step 1
-            orderService.createOrder(order);
-            
-            // Step 2
-            paymentService.processPayment(order);
-            
-            // Step 3
-            inventoryService.reserveItems(order);
-            
-            // Success
-            orderService.completeOrder(order);
-            
+            orderService.createOrder(order);                                // Step 1
+            compensations.push(() -> orderService.cancelOrder(order));
+
+            paymentService.processPayment(order);                           // Step 2
+            compensations.push(() -> paymentService.refundPayment(order));
+
+            inventoryService.reserveItems(order);                           // Step 3
+            compensations.push(() -> inventoryService.releaseItems(order));
+
+            orderService.completeOrder(order);                              // Success
         } catch (Exception e) {
-            // Compensation
-            inventoryService.releaseItems(order);
-            paymentService.refundPayment(order);
-            orderService.cancelOrder(order);
+            while (!compensations.isEmpty()) {
+                compensations.pop().run(); // компенсации должны быть идемпотентными
+            }
+            throw e;
         }
     }
 }
@@ -362,7 +362,7 @@ public class UserController {
     
     @GetMapping("/users/{id}")
     public User getUser(@PathVariable Long id) {
-        return repository.findById(id);
+        return repository.findById(id).orElseThrow(); // состояние — в БД, не в памяти инстанса
     }
 }
 ```

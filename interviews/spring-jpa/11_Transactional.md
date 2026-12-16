@@ -78,15 +78,25 @@ public class OrderService {
 ### REQUIRED vs REQUIRES_NEW
 
 ```java
-@Transactional
-public void methodA() {
-    methodB();  // methodB в той же транзакции
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+    private final AuditService auditService;   // ДРУГОЙ бин — вызов идёт через прокси
+
+    @Transactional                             // REQUIRED
+    public void placeOrder(Order order) {
+        orderRepository.save(order);
+        auditService.log(order);               // своя транзакция, placeOrder приостановлена
+        // если placeOrder дальше упадёт — запись аудита уже закоммичена
+    }
 }
 
-@Transactional(propagation = Propagation.REQUIRES_NEW)
-public void methodB() {
-    // новая транзакция, methodA приостанавливается
+@Service
+public class AuditService {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void log(Order order) { /* ... */ }
 }
+// ⚠️ Вызов this.log(...) внутри одного класса проигнорирует REQUIRES_NEW — см. Self-Invocation ниже
 ```
 
 ---
@@ -258,7 +268,9 @@ public void createUser(User user) {
 ```java
 @Transactional(timeout = 5)  // 5 секунд
 public void longRunningOperation() {
-    // если занимает больше 5 секунд → rollback
+    // если транзакция длится дольше 5 секунд → TransactionTimedOutException + rollback.
+    // ⚠️ Проверяется при выполнении SQL (statement timeout) и на commit —
+    //    долгий Java-код между запросами сам по себе не прерывается.
 }
 ```
 
@@ -275,7 +287,7 @@ public void longRunningOperation() {
 ```java
 @Transactional(readOnly = true)
 public User getUser(Long id) {
-    return repository.findById(id);
+    return repository.findById(id).orElseThrow();
 }
 ```
 

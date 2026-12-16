@@ -81,7 +81,7 @@ public final class User {
     public User(String name, int age, List<String> roles) {
         this.name = name;
         this.age = age;
-        this.roles = new ArrayList<>(roles);  // defensive copy
+        this.roles = List.copyOf(roles);  // defensive copy + неизменяемый список (Java 10+)
     }
 
     public String getName() {
@@ -93,7 +93,7 @@ public final class User {
     }
 
     public List<String> getRoles() {
-        return new ArrayList<>(roles);  // defensive copy
+        return roles;  // уже неизменяемый — копировать при каждом вызове не нужно
     }
 }
 ```
@@ -131,9 +131,9 @@ String s2 = s1.concat(" World");  // создаётся НОВЫЙ объект
 StringBuilder sb = new StringBuilder();
 sb.append("Hello").append(" World");
 
-// StringBuffer — синхронизированные методы
-StringBuffer sb = new StringBuffer();
-sb.append("Hello").append(" World");
+// StringBuffer — синхронизированные методы (legacy, нужен редко)
+StringBuffer buf = new StringBuffer();
+buf.append("Hello").append(" World");
 ```
 
 ---
@@ -170,7 +170,7 @@ System.out.println(user.age());   // 30
 public record User(String name, int age) {
     public User {
         if (age < 0) {
-            throw new IllegalArgumentException("Age must be positive");
+            throw new IllegalArgumentException("Age must be non-negative: " + age);
         }
     }
 }
@@ -206,7 +206,8 @@ class BadKey {
     private int value;
     public BadKey(int value) { this.value = value; }
     public void setValue(int value) { this.value = value; }
-    // equals/hashCode по value
+    @Override public boolean equals(Object o) { return o instanceof BadKey k && k.value == value; }
+    @Override public int hashCode() { return Integer.hashCode(value); }
 }
 
 Map<BadKey, String> map = new HashMap<>();
@@ -214,7 +215,8 @@ BadKey key = new BadKey(1);
 map.put(key, "value");
 
 key.setValue(2);  // изменили ключ!
-map.get(key);     // null — не найдёт!
+map.get(key);     // null — ищет в бакете для hash(2), а запись лежит в бакете hash(1)
+map.get(new BadKey(1)); // тоже null — бакет тот, но equals() с ключом (value=2) уже не совпадает
 ```
 
 ### Правильный подход

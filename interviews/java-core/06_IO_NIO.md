@@ -71,7 +71,7 @@ try (InputStream is = new FileInputStream("file.txt")) {
 ```java
 try (OutputStream os = new FileOutputStream("file.txt")) {
     os.write(65);  // записывает 'A'
-    os.write("Hello".getBytes());
+    os.write("Hello".getBytes(StandardCharsets.UTF_8)); // кодировку указывай явно
 }
 ```
 
@@ -80,8 +80,8 @@ try (OutputStream os = new FileOutputStream("file.txt")) {
 ```java
 // Буферизированное чтение (быстрее)
 try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream("file.txt"))) {
-    int data = bis.read();
-    while (data != -1) {
+    int data;
+    while ((data = bis.read()) != -1) { // read() каждую итерацию, иначе бесконечный цикл
         // ...
     }
 }
@@ -244,7 +244,7 @@ DataInputStream     (чтение примитивов)
 ByteBuffer buffer = ByteBuffer.allocate(1024);
 
 // Запись
-buffer.put("Hello".getBytes());
+buffer.put("Hello".getBytes(StandardCharsets.UTF_8));
 
 // Чтение
 buffer.flip();  // переключение в режим чтения
@@ -271,9 +271,14 @@ serverChannel.configureBlocking(false);
 serverChannel.register(selector, SelectionKey.OP_ACCEPT);
 
 while (true) {
-    selector.select();  // блокируется пока есть события
-    Set<SelectionKey> selectedKeys = selector.selectedKeys();
-    // обработка событий...
+    selector.select();  // блокируется, пока НЕТ готовых событий
+    Iterator<SelectionKey> it = selector.selectedKeys().iterator();
+    while (it.hasNext()) {
+        SelectionKey key = it.next();
+        it.remove();    // обязательно: selector сам не очищает selectedKeys
+        if (key.isAcceptable()) { /* accept */ }
+        else if (key.isReadable()) { /* read */ }
+    }
 }
 ```
 

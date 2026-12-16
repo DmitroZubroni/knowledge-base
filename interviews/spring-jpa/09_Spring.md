@@ -185,12 +185,12 @@ public class UserSession {
 // Singleton — один и тот же объект
 UserService service1 = context.getBean(UserService.class);
 UserService service2 = context.getBean(UserService.class);
-service1 == service2;  // true
+boolean same = service1 == service2;  // true
 
 // Prototype — разные объекты
 UserSession session1 = context.getBean(UserSession.class);
 UserSession session2 = context.getBean(UserSession.class);
-session1 == session2;  // false
+boolean sameSession = session1 == session2;  // false
 ```
 
 > [!warning] Prototype bean в Singleton bean
@@ -316,7 +316,9 @@ public class UserServiceImpl implements UserService {
     }
 }
 
-// Spring создаёт JDK Dynamic Proxy
+// Прокси создаётся, только если бину нужен AOP (@Transactional, @Async, @Cacheable...).
+// Чистый Spring: есть интерфейс → JDK Dynamic Proxy (инжектить можно только по интерфейсу).
+// Spring Boot: proxyTargetClass=true по умолчанию → CGLIB даже при наличии интерфейса.
 ```
 
 ### CGLIB Proxy
@@ -331,14 +333,15 @@ public class UserService {
     }
 }
 
-// Spring создаёт CGLIB Proxy
+// Нет интерфейса → CGLIB Proxy (подкласс, создаётся в runtime), если бину нужен AOP.
+// final-класс и final/private методы CGLIB перехватить не может.
 ```
 
 ### Сравнение
 
 | Тип | Требования | Когда используется |
 |-----|------------|-------------------|
-| **JDK Proxy** | Нужен интерфейс | Если есть интерфейс |
+| **JDK Proxy** | Нужен интерфейс | Если есть интерфейс и `proxyTargetClass=false` (в Spring Boot по умолчанию — CGLIB) |
 | **CGLIB Proxy** | Класс не final | Если нет интерфейса |
 
 ### @Transactional и Proxy

@@ -57,7 +57,7 @@ npm install && npm run dev
 
 ## 🔹 Code Splitting
 
-```javascript
+```jsx
 // Автоматическое разбиение на чанки
 // Vite/Webpack разбивают vendor (node_modules) и app код
 

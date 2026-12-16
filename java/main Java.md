@@ -26,7 +26,7 @@ java/
 | **JVM и память** | [[11_JVM_Internals]] | Junior |
 | **ООП** | [[02_OOP_Core]] · [[03_OOP_Advanced]] · [[04_OOP_Principles]] | Junior |
 | **Коллекции** | [[06_Collections]] · [[Collections_Index]] | Junior–Middle |
-| **Многопоточность** | [[09_Multithreading]] · [[Concurrency_Index]] | Middle |
+| **Многопоточность** | [[Concurrency_Index]] | Middle |
 | **Функциональный стиль** | [[08_Functional]] · [[Functional_Index]] | Middle |
 | **SOLID и паттерны** | [[10_SOLID]] · [[12_Design_Patterns]] | Middle |
 | **Spring** | [[Spring_Core]] · [[Spring_Boot]] · [[Spring_Data_JPA]] · [[Spring_Security]] | Middle–Senior |
@@ -42,7 +42,7 @@ java/
        ↓
 2. Основы       [[01_Basics]] → [[02_OOP_Core]] → [[03_OOP_Advanced]] → [[04_OOP_Principles]]
        ↓
-3. Исключения   [[05_Exceptions]]
+3. Исключения   [[programming language/05_Exceptions|05_Exceptions]]
        ↓
 4. Коллекции    [[06_Collections]] → [[Collections_Index]]
        ↓
@@ -50,7 +50,7 @@ java/
        ↓
 6. Functional   [[08_Functional]] → [[Functional_Index]]
        ↓
-7. Threads      [[09_Multithreading]] → [[Concurrency_Index]]
+7. Threads      [[Concurrency_Index]] → [[01_Process_Thread]]
        ↓
 8. Паттерны     [[10_SOLID]] → [[12_Design_Patterns]]
        ↓

@@ -692,7 +692,7 @@ dig google.com
 
 Вывод (основные моменты):
 
-```bash
+```text
 ;; Question section:
 ;google.com.			IN	A
 

@@ -63,7 +63,7 @@
 | [[02_Collections]] | Иерархия, ArrayList vs LinkedList (асимптотика), HashMap под капотом, equals/hashCode контракт |
 | [[03_Multithreading]] | synchronized, volatile, atomic, ConcurrentHashMap, Executor, виртуальные потоки |
 | [[04_Immutability]] | Immutable-класс (5 правил), String immutability, Record, ключ в HashMap |
-| [[05_Exceptions]] | Иерархия, checked/unchecked, try-with-resources, throw vs throws |
+| [[java-core/05_Exceptions|05_Exceptions]] | Иерархия, checked/unchecked, try-with-resources, throw vs throws |
 | [[06_IO_NIO]] | InputStream/OutputStream, File vs Path, байтовые vs символьные, NIO, Decorator pattern |
 | [[07_Streams]] | Lazy evaluation, промежуточные/терминальные, map vs flatMap, count, IntStream |
 | [[08_Generics]] | extends vs super (PECS), wildcard, type erasure |

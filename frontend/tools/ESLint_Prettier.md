@@ -11,7 +11,7 @@
 
 Находит потенциальные ошибки и проблемы стиля. Не форматирует — анализирует.
 
-```json
+```javascript
 // eslint.config.js (flat config, ESLint 9+)
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
@@ -44,8 +44,9 @@ npx eslint src --fix       # автоисправление
 
 Единый стиль форматирования. Не анализирует ошибки — только форматирует.
 
+Файл `.prettierrc`:
+
 ```json
-// .prettierrc
 {
   "semi": false,
   "singleQuote": true,
@@ -71,8 +72,9 @@ npm install -D husky lint-staged
 npx husky init
 ```
 
+В `package.json`:
+
 ```json
-// package.json
 {
   "lint-staged": {
     "*.{ts,tsx}": ["eslint --fix", "prettier --write"],

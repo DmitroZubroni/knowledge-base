@@ -66,4 +66,4 @@ HTML                  → CSS                   → JavaScript
 > - [[main API]] — REST API, fetch, axios — интеграция фронтенда с бэкендом
 > - [[main Java]] — Java бэкенд, с которым общается фронтенд
 > - [[Spring_Web_REST]] — Spring MVC / REST контроллеры отдающие данные фронту
-> - [[main Networks]] — HTTP, CORS, WebSocket на уровне сети
+> - [[main Internet Networks]] — HTTP, CORS, WebSocket на уровне сети

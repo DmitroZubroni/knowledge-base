@@ -16,14 +16,13 @@
 | [[02_OOP_Core]] | ООП: классы и объекты | class, object, constructor |
 | [[03_OOP_Advanced]] | Наследование и полиморфизм | extends, interface, abstract |
 | [[04_OOP_Principles]] | Пакеты, static, final, enum | package, import, enum |
-| [[05_Exceptions]] | Исключения | checked/unchecked, try/catch |
+| [[programming language/05_Exceptions|05_Exceptions]] | Исключения | checked/unchecked, try/catch |
 | [[06_Collections]] | Коллекции (обзор) | List, Set, Map, Queue |
 | [[Collections_Index]] | **Collections (углублённо)** | HashMap internals, treeify |
 | [[07_Generics]] | Обобщения | wildcard, erasure |
 | [[08_Functional]] | Функциональный стиль (обзор) | lambda, Stream, Optional |
 | [[Functional_Index]] | **Functional (углублённо)** | Lambdas, StreamAPI, Optional |
-| [[09_Multithreading]] | Многопоточность (обзор) | Thread, synchronized, volatile |
-| [[Concurrency_Index]] | **Concurrency (углублённо)** | ThreadPool, CompletableFuture, Locks |
+| [[Concurrency_Index]] | **Многопоточность** (папка `09_Multithreading/`) | Thread, synchronized, volatile, ThreadPool, CompletableFuture, Locks |
 | [[10_SOLID]] | SOLID | SRP, OCP, LSP, ISP, DIP |
 | [[12_Design_Patterns]] | Паттерны GoF | Factory, Strategy, Observer, Proxy |
 | [[13_Modern_Java]] | Java 10–21 | var, record, sealed, pattern matching, virtual threads, sequenced collections |
@@ -38,10 +37,10 @@
 
 ```
 [[11_JVM_Internals]] → [[01_Basics]] → [[02_OOP_Core]] → [[03_OOP_Advanced]]
-    → [[04_OOP_Principles]] → [[05_Exceptions]]
+    → [[04_OOP_Principles]] → [[programming language/05_Exceptions|05_Exceptions]]
     → [[06_Collections]] → [[Collections_Index]]
     → [[07_Generics]] → [[08_Functional]] → [[Functional_Index]]
-    → [[09_Multithreading]] → [[Concurrency_Index]]
+    → [[Concurrency_Index]]
     → [[10_SOLID]] → [[12_Design_Patterns]]
     → [[13_Modern_Java]] → [[14_JPMS]] → [[15_NIO_Files]]
     → [[16_Reflection_Annotations]] → [[17_Serialization]]

@@ -330,7 +330,7 @@ config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
 
 ### Time/Size Retention
 
-```yaml
+```properties
 # Хранить 7 дней (по умолчанию)
 retention.ms=604800000
 
@@ -356,7 +356,7 @@ key=user-2: event4
 key=user-3: event5
 ```
 
-```yaml
+```properties
 cleanup.policy=compact        # вместо delete
 min.cleanable.dirty.ratio=0.5 # начать compaction когда 50% записей — дубликаты ключей
 ```

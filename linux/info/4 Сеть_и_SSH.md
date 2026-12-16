@@ -72,7 +72,7 @@ sudo ip link set eth0 down               # отключить интерфейс
 2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP>
     link/ether 08:00:27:xx:xx:xx
     inet 192.168.1.100/24 brd 192.168.1.255 scope global
-    inet6 fe80::a00:27ff::1/64 scope link
+    inet6 fe80::a00:27ff:fe4e:66a1/64 scope link
 ```
 
 | Поле | Описание |
@@ -216,13 +216,14 @@ dig +short google.com         # краткий вывод (только IP)
 
 ### Теория
 
-SSH — зашифрованный протокол для удалённого управления. Использует **асимметричное шифрование**:
+SSH — зашифрованный протокол для удалённого управления. Общий сессионный ключ стороны вырабатывают через обмен Диффи — Хеллмана, данные шифруются **симметрично**, а асимметричные ключи нужны для **аутентификации**: сервер доказывает свою подлинность host-ключом, клиент — своим ключом или паролем.
 
 ```
 Клиент                              Сервер
    │                                   │
-   │──── публичный ключ сервера ───────│
-   │    (рукопожатие, проверка сервера)│
+   │──── обмен ключами (DH) + host key ─│
+   │    клиент сверяет host key         │
+   │    с ~/.ssh/known_hosts            │
    │                                   │
    │──── аутентификация (ключ/пароль)──│
    │                                   │
@@ -236,7 +237,8 @@ ssh username@hostname          # подключиться
 ssh username@192.168.1.100     # по IP
 ssh -p 2222 user@host          # нестандартный порт
 ssh -i ~/.ssh/mykey user@host  # с конкретным ключом
-ssh -L 8080:localhost:80 user@host  # туннель (проброс порта)
+ssh -L 8080:localhost:80 user@host  # туннель: localhost:8080 у тебя → порт 80 на сервере
+ssh -J bastion user@internal-host   # через промежуточный (jump) хост
 ```
 
 ### Генерация SSH-ключей
@@ -260,8 +262,8 @@ ssh-keygen -t rsa -b 4096              # RSA 4096 бит (классика)
 ssh-copy-id username@hostname                    # стандартный способ
 ssh-copy-id -i ~/.ssh/id_ed25519.pub user@host   # конкретный ключ
 
-# Вручную:
-cat ~/.ssh/id_ed25519.pub | ssh user@host "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+# Вручную (sshd игнорирует ключи, если права на ~/.ssh слишком открыты):
+cat ~/.ssh/id_ed25519.pub | ssh user@host "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
 ```
 
 ### Конфигурация SSH (`~/.ssh/config`)
@@ -292,8 +294,12 @@ sudo nano /etc/ssh/sshd_config
 | `AllowUsers` | `user1 user2` | Белый список пользователей |
 
 ```bash
-sudo systemctl restart sshd   # применить изменения
+sudo sshd -t                  # проверить синтаксис конфига
+sudo systemctl restart ssh    # применить (в Ubuntu/Debian сервис ssh, в RHEL — sshd)
 ```
+
+> [!warning] Не закрой себе доступ
+> Перед `PasswordAuthentication no` убедись, что вход по ключу работает. Не закрывай текущую SSH-сессию, пока не проверишь вход в новом окне.
 
 ---
 
@@ -319,9 +325,10 @@ scp -r folder/ user@host:/tmp/         # директория
 scp -P 2222 file.txt user@host:/tmp/   # нестандартный порт
 
 # rsync — синхронизация (умнее scp)
-rsync -av folder/ user@host:/backup/   # синхронизировать папку
-rsync -av --delete folder/ user@host:/ # удалять лишние файлы
-rsync -avz folder/ user@host:/         # с сжатием
+rsync -av folder/ user@host:/backup/            # синхронизировать содержимое папки
+rsync -av --delete folder/ user@host:/backup/   # ⚠️ удалить в /backup то, чего нет в folder/
+rsync -avz --dry-run folder/ user@host:/backup/ # сжатие + сначала посмотреть, что произойдёт
+# folder/ (со слешем) — содержимое папки; folder (без слеша) — саму папку внутрь /backup/
 ```
 
 ---
@@ -331,6 +338,7 @@ rsync -avz folder/ user@host:/         # с сжатием
 ```
 Не работает интернет?
          │
+    (ICMP может блокироваться файрволом — тогда проверяй curl / nc -zv)
     ping 127.0.0.1 ──── нет → сеть сломана на уровне ОС
          │ да
     ping шлюза ──────── нет → проблема в локальной сети

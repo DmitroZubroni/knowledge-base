@@ -23,7 +23,7 @@
 ```
 
 ### Дистрибутивы с systemd
-Ubuntu, Debian, Fedora, CentOS, RHEL, Arch Linux — почти все современные дистрибутивы.
+Ubuntu, Debian, Fedora, CentOS, RHEL, Arch Linux — почти все современные дистрибутивы. Исключения: Alpine (OpenRC) и обычно контейнеры — там PID 1 это само приложение, а не systemd.
 
 ---
 
@@ -81,6 +81,39 @@ systemctl list-units --type=service  # только сервисы
 
 ---
 
+##  Свой сервис: unit-файл для Spring Boot
+
+```ini
+# /etc/systemd/system/order-service.service
+[Unit]
+Description=Order Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=app
+WorkingDirectory=/opt/order-service
+ExecStart=/usr/bin/java -XX:MaxRAMPercentage=75 -jar /opt/order-service/app.jar
+EnvironmentFile=/etc/order-service/env
+Restart=on-failure
+RestartSec=5
+# SIGTERM → Spring graceful shutdown; через 30 с — SIGKILL
+TimeoutStopSec=30
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload                 # перечитать unit-файлы после изменения
+sudo systemctl enable --now order-service    # включить автозапуск и сразу запустить
+journalctl -u order-service -f               # логи (stdout приложения попадает в журнал)
+```
+
+> [!note] SuccessExitStatus=143
+> JVM, завершённая по SIGTERM, выходит с кодом 143 (128 + 15). Без этой строки systemd посчитает штатную остановку ошибкой.
+
 ##  journalctl — просмотр логов
 
 ```bash
@@ -92,7 +125,7 @@ journalctl --since "1 hour ago"     # за последний час
 journalctl --since "2024-01-01"     # с конкретной даты
 journalctl --since "2024-01-01 08:00:00" --until "2024-01-01 09:00:00"
 journalctl -u nginx --since "1 hour ago"  # логи nginx за час
-journalctl -p err                   # только ошибки
+journalctl -p err                   # ошибки и серьёзнее (crit, alert, emerg)
 journalctl -p warning               # предупреждения и выше
 journalctl --disk-usage             # сколько места занимают логи
 ```
@@ -181,6 +214,9 @@ else
 fi
 ```
 
+> [!tip] Кавычки вокруг переменных
+> Пиши `"$VAR"`: без кавычек пустая переменная или значение с пробелом ломают `[ ]` (`[ -lt 12 ]` → ошибка). В bash удобнее `[[ ]]` — там это не проблема, плюс есть `&&`, `||` и `=~`.
+
 #### Операторы сравнения
 
 | Числа | Строки | Файлы |
@@ -196,9 +232,9 @@ fi
 #!/bin/bash
 HOUR=$(date +%H)
 
-if [ $HOUR -lt 12 ]; then
+if [ "$HOUR" -lt 12 ]; then
     echo "Доброе утро!"
-elif [ $HOUR -lt 18 ]; then
+elif [ "$HOUR" -lt 18 ]; then
     echo "Добрый день!"
 else
     echo "Добрый вечер!"
@@ -237,7 +273,8 @@ while [ $COUNTER -lt 5 ]; do
 done
 
 # Чтение файла построчно
-while read line; do
+# IFS= — не обрезать пробелы по краям, -r — не трактовать \ как экранирование
+while IFS= read -r line; do
     echo "Строка: $line"
 done < file.txt
 ```
@@ -273,7 +310,8 @@ greet "Linux"
 SITES=("example.com" "google.com" "nonexistent.website")
 
 for SITE in "${SITES[@]}"; do
-    if ping -c 1 $SITE &> /dev/null; then
+    # ping может блокироваться файрволом; для веба надёжнее: curl -fsS -o /dev/null "https://$SITE"
+    if ping -c 1 "$SITE" &> /dev/null; then
         echo "✅ $SITE — доступен"
     else
         echo "❌ $SITE — недоступен"
@@ -323,6 +361,12 @@ sudo crontab -e -u username   # расписание другого пользо
 0 2 * * * /home/user/backup.sh >> /var/log/backup.log 2>&1
 ```
 
+> [!warning] Подводные камни cron
+> - У cron минимальный `PATH` и нет твоих переменных окружения — пиши полные пути или задай `PATH=` в начале crontab
+> - `%` в строке crontab означает перевод строки — в командах экранируй: `date +\%F`
+> - Время — по часовому поясу сервера
+> - Альтернатива — systemd timers: логи в journalctl, зависимости, запуск пропущенных задач (`Persistent=true`)
+
 ### at — одноразовые задачи
 
 ```bash
@@ -343,9 +387,10 @@ atrm 5                     # удалить задачу №5
 
 ```bash
 #!/bin/bash
-set -e          # остановить при ошибке
-set -u          # ошибка на неопределённые переменные
-set -o pipefail # ошибка пайпа — это тоже ошибка
+set -euo pipefail
+# -e — остановить при ошибке команды
+# -u — ошибка при обращении к неопределённой переменной
+# -o pipefail — пайп падает, если упала любая команда в нём, а не только последняя
 
 # === Константы ===
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

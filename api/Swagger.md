@@ -3,14 +3,14 @@
 > **Теги:** #api #swagger #конспект  
 
 > [!abstract] Связи
-> [[main]] | [[main Internet Networks]]
+> [[main]] | [[main Internet Networks]] | [[main API]]
 
 ---
 
 ## 🔹 Swagger vs OpenAPI
 
 > [!note] История
-> **Swagger** (2011) — первый инструмент описания REST API. С 2015 спецификация передана **OpenAPI Initiative** и переименована в **OpenAPI Specification (OAS)**.
+> **Swagger** (2011) — один из первых популярных форматов описания REST API. В 2015 спецификацию передали **OpenAPI Initiative**: Swagger 2.0 стал OpenAPI 2.0 (2016), дальше вышли OAS 3.0 (2017) и 3.1 (2021). Название «Swagger» осталось за инструментами SmartBear.
 
 | Термин сегодня | Что это |
 |----------------|---------|
@@ -90,7 +90,7 @@ openapi-generator generate -i openapi.yaml -g spring -o ./generated
 ## 🔹 Spring Boot — что использовать сегодня
 
 > [!note] Не springfox
-> **springfox** (Swagger 2) — deprecated. Используй **springdoc-openapi** → см. [[OpenApi]].
+> **springfox** (Swagger 2) — заброшен с 2020 и не работает со Spring Boot 3. Используй **springdoc-openapi** → см. [[OpenApi]].
 
 ```
 springdoc-openapi → генерирует OpenAPI 3 spec

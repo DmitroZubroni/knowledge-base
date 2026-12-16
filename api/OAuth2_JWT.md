@@ -3,7 +3,7 @@
 > **Теги:** #api #oauth2 #конспект  
 
 > [!abstract] Связи
-> [[main]] | [[main Internet Networks]]
+> [[main]] | [[main Internet Networks]] | [[main API]]
 
 ---
 
@@ -35,13 +35,14 @@ User → Client: "Login"
 Client → Auth Server: redirect /authorize?client_id&redirect_uri&scope&state
 User → Auth Server: login + consent
 Auth Server → Client: redirect ?code=...
-Client → Auth Server: POST /token (code + client_secret)
+Client → Auth Server: POST /token (code + code_verifier + client_secret, если клиент confidential)
 Auth Server → Client: access_token + refresh_token
 Client → Resource Server: Authorization: Bearer <access_token>
 ```
 
 > [!tip] PKCE
-> Для SPA/mobile: `code_challenge` + `code_verifier` — защита от перехвата authorization code.
+> Клиент генерирует случайный `code_verifier`, в `/authorize` шлёт его хеш (`code_challenge`), а в `/token` — сам verifier. Перехваченный `code` без verifier бесполезен.
+> Обязателен для SPA/mobile (у них нет секрета), а по современным рекомендациям (OAuth 2.1, RFC 9700) — для **всех** клиентов.
 
 ### Client Credentials Flow (M2M)
 
@@ -53,6 +54,7 @@ Client → Resource Server: API call
 
 > [!warning] Implicit Flow
 > **Устарел** — token в URL fragment, небезопасно. Использовать Authorization Code + PKCE.
+> **Resource Owner Password** (клиент сам принимает логин/пароль) — тоже устарел и убран из OAuth 2.1.
 
 ---
 
@@ -101,6 +103,7 @@ header.payload.signature
 |----------|------|-------|
 | **HS256** | Shared secret | Monolith, internal services |
 | **RS256** | Private sign / Public verify (JWKS) | Microservices, IdP |
+| **ES256** | То же на эллиптических кривых — короче подпись | Современные IdP |
 
 > [!warning] Payload не шифруется
 > Только Base64url — **не класть** пароли, PII без необходимости.
@@ -120,6 +123,8 @@ XSS украдёт token.
 
 ### ✅ httpOnly + Secure cookie или memory (SPA с коротким TTL)
 
+Самый надёжный вариант для SPA — **BFF** (Backend for Frontend): токены хранит серверная часть, браузер получает только httpOnly-cookie сессии.
+
 **Refresh token rotation:** при refresh выдаётся новый refresh, старый инвалидируется.
 
 **Revocation:** stateless JWT нельзя отозвать мгновенно без blacklist/TTL — планировать короткий `exp`.
@@ -134,6 +139,7 @@ XSS украдёт token.
 | Weak secret brute force | RS256 + длинный secret / JWKS |
 | Sensitive data in payload | Минимум claims |
 | Expired token accepted | Проверять `exp`, clock skew |
+| Токен для другого сервиса | Проверять `aud` и `iss` |
 | Token theft | HTTPS, httpOnly, short TTL |
 
 ---
@@ -146,7 +152,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: https://keycloak.example.com/realms/myrealm
+          issuer-uri: https://keycloak.example.com/realms/myrealm   # iss + ключи из JWKS
+          audiences: my-api                                         # Boot 3.2+: проверка aud
 ```
 
 ```java
@@ -164,6 +171,7 @@ SecurityFilterChain api(HttpSecurity http) throws Exception {
 JwtAuthenticationConverter jwtAuthConverter() {
     var converter = new JwtAuthenticationConverter();
     converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+        // claim "roles" — пример; Keycloak кладёт роли в realm_access.roles
         List<String> roles = jwt.getClaimAsStringList("roles");
         if (roles == null) return List.of();               // claim может отсутствовать
         return roles.stream()

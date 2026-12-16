@@ -3,7 +3,7 @@
 > **Теги:** #api #rest #конспект  
 
 > [!abstract] Связи
-> [[main]] | [[main Internet Networks]]
+> [[main]] | [[main Internet Networks]] | [[main API]]
 
 ---
 
@@ -25,7 +25,7 @@
 
 | Constraint | Значение | Нарушение |
 |------------|----------|-----------|
-| **Client-Server** | Разделение UI и данных | Fat client с бизнес-логикой в UI |
+| **Client-Server** | Клиент и сервер развиваются независимо | Клиент завязан на внутреннюю структуру БД сервера |
 | **Stateless** | Сервер не хранит client state между запросами | Session state на сервере для API |
 | **Cacheable** | Ответы помечаются cacheable или нет | Игнор Cache-Control |
 | **Uniform Interface** | Единообразные URI, методы, representations | RPC `/getUser` |
@@ -77,6 +77,9 @@ Level 3: + HATEOAS links in response                    ← hypermedia
 | DELETE | ❌ | ✅ | ❌** | ✅/204 |
 | OPTIONS | ✅ | ✅ | ❌ | ✅ |
 
+\* PATCH идемпотентен, если описывает итоговое состояние (`{"status": "PAID"}`), и не идемпотентен для операций вроде «добавь 1» или JSON Patch `add` в массив.
+\*\* Тело у DELETE не запрещено, но смысла по стандарту не имеет.
+
 > [!warning] DELETE с телом / GET с телом
 > Нестандартно, прокси/CDN могут отбросить — **избегать**.
 
@@ -96,7 +99,8 @@ Level 3: + HATEOAS links in response                    ← hypermedia
 | **403** Forbidden | Аутентифицирован, но нет прав |
 | **404** Not Found | Ресурс не существует |
 | **409** Conflict | Конфликт версий/состояния |
-| **422** Unprocessable Entity | Семантика неверна (часто validation) |
+| **422** Unprocessable Content | Семантика неверна (часто validation); в RFC 9110 переименован из Unprocessable Entity |
+| **429** Too Many Requests | Rate limit (+ `Retry-After`) |
 | **500** Internal Server Error | Баг сервера |
 | **502** Bad Gateway | Upstream недоступен |
 | **503** Service Unavailable | Overload / maintenance |
@@ -143,7 +147,7 @@ Content-Type: application/json
 Accept: application/json
 ```
 
-**Ошибки — RFC 7807 ProblemDetail:**
+**Ошибки — Problem Details (RFC 9457, заменил RFC 7807); в Spring 6 — класс `ProblemDetail`, `Content-Type: application/problem+json`:**
 
 ```json
 {
@@ -201,6 +205,8 @@ Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 ```
 
 Повтор с тем же ключом → тот же результат, без двойного списания.
+
+Сервер хранит `ключ → ответ` (например, в БД с уникальным индексом или в Redis с TTL ~24 ч): ключ уже есть → вернуть сохранённый ответ, запрос с тем же ключом ещё выполняется → `409`.
 
 ---
 

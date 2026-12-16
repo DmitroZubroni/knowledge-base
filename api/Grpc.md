@@ -3,7 +3,7 @@
 > **Теги:** #api #grpc #конспект  
 
 > [!abstract] Связи
-> [[main]] | [[main Internet Networks]]
+> [[main]] | [[main Internet Networks]] | [[main API]]
 
 ---
 
@@ -39,6 +39,10 @@ message GetUserRequest {
   int64 id = 1;
 }
 
+message ListUsersRequest {
+  int32 page_size = 1;
+}
+
 message UserResponse {
   int64 id = 1;
   string email = 2;
@@ -52,7 +56,13 @@ service UserService {
 ```
 
 > [!tip] Поля numbered
-> Номера полей (`= 1`) — part of wire format. Не переиспользовать номера после удаления полей.
+> Номера полей (`= 1`) — часть wire format: в бинарном сообщении передаётся номер, а не имя. Имя поля можно менять, номер — нельзя. После удаления поля резервируй номер и имя, чтобы их не заняли повторно:
+> ```protobuf
+> message UserResponse {
+>   reserved 3;
+>   reserved "name";
+> }
+> ```
 
 ```bash
 # генерация Java stubs
@@ -102,6 +112,9 @@ Bidi stream:     Client ◄─────────────────�
 ---
 
 ## 🔹 Spring gRPC
+
+> [!note] Два стартера
+> `net.devh:grpc-spring-boot-starter` — популярный community-стартер (аннотации `@GrpcService` / `@GrpcClient`, примеры ниже). У Spring есть и официальный проект **Spring gRPC** (`org.springframework.grpc`) — для новых проектов стоит посмотреть его.
 
 ```gradle
 implementation("net.devh:grpc-spring-boot-starter:3.1.0.RELEASE")
@@ -160,7 +173,9 @@ gRPC использует свои коды (не HTTP status в теле):
 | `UNAUTHENTICATED` | 401 | Нет auth |
 | `PERMISSION_DENIED` | 403 | Нет прав |
 | `DEADLINE_EXCEEDED` | 504 | Timeout |
-| `UNAVAILABLE` | 503 | Сервис недоступен |
+| `RESOURCE_EXHAUSTED` | 429 | Лимит / квота превышены |
+| `INTERNAL` | 500 | Ошибка сервера |
+| `UNAVAILABLE` | 503 | Сервис недоступен (можно повторить) |
 
 ```java
 responseObserver.onError(

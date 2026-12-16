@@ -3,7 +3,7 @@
 > **Теги:** #api #openapi #конспект  
 
 > [!abstract] Связи
-> [[main]] | [[main Internet Networks]]
+> [[main]] | [[main Internet Networks]] | [[main API]]
 
 ---
 
@@ -11,6 +11,7 @@
 
 > [!note] OAS 3.x
 > **OpenAPI Specification** — машиночитаемое описание REST API: paths, schemas, security.
+> Версии: 3.0 (2017) — самая распространённая; 3.1 (2021) — схемы полностью совместимы с JSON Schema; 3.2 (2025).
 
 ```yaml
 openapi: 3.0.3
@@ -65,14 +66,14 @@ security:
 | Codegen | openapi-generator | swagger-codegen (legacy) |
 
 > [!note] История
-> Swagger 2.0 → переименован в OpenAPI 3.0. «Swagger» часто = UI, «OpenAPI» = spec.
+> Спецификация Swagger 2.0 стала OpenAPI 2.0 (2016), следующая версия — OpenAPI 3.0 (2017). «Swagger» часто = UI, «OpenAPI» = spec. Подробнее — [[Swagger]].
 
 ---
 
 ## 🔹 springdoc-openapi в Spring Boot
 
 ```gradle
-implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
+implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.9'   // 2.x — для Boot 3
 ```
 
 ```yaml
@@ -117,8 +118,8 @@ public class OrderController {
 ```java
 @Schema(description = "Order request")
 public record OrderRequest(
-    @Schema(example = "1") Long productId,
-    @Schema(minimum = "1", maximum = "100") int quantity
+    @Schema(example = "1") @NotNull Long productId,
+    @Min(1) @Max(100) int quantity      // springdoc сам переносит Bean Validation в схему
 ) {}
 ```
 
